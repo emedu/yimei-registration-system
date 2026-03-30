@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <base target="_top">
+    <title>伊美執照班模擬考報名系統</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600&display=swap" rel="stylesheet">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <style>
+        :root {
+            --accent: #8D6E63;
+            --earthy-text: #5D4037;
+            --btn-bg: rgba(141, 110, 99, 0.88);
+            --btn-hover: #6D4C41;
+            --input-bg: rgba(255, 255, 255, 0.9);
+        }
+        *, *::before, *::after { box-sizing: border-box; }
+        body {
+            background: linear-gradient(135deg, #fce4ec 0%, #fdf6f7 40%, #e0f2f1 100%);
+            background-attachment: fixed;
+            font-family: 'Noto Sans TC', sans-serif;
+            margin: 0; padding: 20px;
+            min-height: 100vh;
+            display: flex; justify-content: center; align-items: flex-start;
+            color: var(--earthy-text);
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(18px);
+            border: 1px solid rgba(255, 255, 255, 0.95);
+            border-radius: 22px;
+            padding: 36px;
+            width: 100%; max-width: 480px;
+            box-shadow: 0 12px 40px rgba(119, 68, 68, 0.1);
+            margin: 20px auto;
+        }
+        h2 { text-align: center; color: var(--earthy-text); margin: 0 0 28px 0; font-weight: 600; font-size: 1.3em; letter-spacing: 1px; }
+        label { display: block; margin: 16px 0 6px 0; font-weight: 500; font-size: 0.92em; opacity: 0.85; }
+        input, select {
+            width: 100%; padding: 13px 14px;
+            border: 1.5px solid rgba(141, 110, 99, 0.18);
+            border-radius: 12px; font-size: 16px;
+            background: var(--input-bg); color: var(--earthy-text);
+            transition: border-color 0.25s, box-shadow 0.25s;
+            -webkit-appearance: none; appearance: none;
+        }
+        input:focus, select:focus {
+            outline: none; border-color: #A1887F; background: #fff;
+            box-shadow: 0 0 0 4px rgba(161, 136, 127, 0.12);
+        }
+        .btn {
+            width: 100%; padding: 15px; border: none; border-radius: 14px;
+            font-size: 16px; font-weight: 600; cursor: pointer;
+            transition: all 0.25s; background: var(--btn-bg); color: white;
+            box-shadow: 0 4px 12px rgba(93, 64, 55, 0.18); margin-top: 22px;
+        }
+        .btn:hover { background: var(--btn-hover); transform: translateY(-2px); }
+        .btn:active { transform: scale(0.98); }
+        .btn-secondary { background: rgba(176, 190, 197, 0.8); margin-top: 10px; }
+        .btn-secondary:hover { background: #90A4AE; }
+        .session-category { margin-top: 15px; background: rgba(255,255,255,0.5); border-radius: 12px; padding: 10px; border: 1px solid rgba(141, 110, 99, 0.1); }
+        .session-category h4 { margin: 0 0 10px 0; color: #6D4C41; border-bottom: 1px dashed #D7CCC8; padding-bottom: 5px; }
+        .item-checkbox label {
+            display: flex; align-items: center; margin: 6px 0; cursor: pointer;
+            padding: 8px 10px; border-radius: 10px; transition: background 0.2s;
+        }
+        .item-checkbox label:hover { background: rgba(141, 110, 99, 0.08); }
+        .item-checkbox input {
+            -webkit-appearance: none; appearance: none; width: 22px; height: 22px;
+            margin-right: 10px; flex-shrink: 0; border-radius: 6px; border: 2px solid #A1887F;
+            background: white; cursor: pointer; position: relative; transition: all 0.2s;
+        }
+        .item-checkbox input:checked { background: #8D6E63; border-color: #6D4C41; }
+        .item-checkbox input:checked::after {
+            content: '✓'; position: absolute; top: -2px; left: 3px; color: white;
+            font-size: 15px; font-weight: bold;
+        }
+        .error-msg { color: #C62828; font-size: 0.88em; margin-top: 8px; font-weight: 500; min-height: 20px; }
+        #loading {
+            position: fixed; inset: 0; background: rgba(255, 255, 255, 0.82);
+            display: flex; justify-content: center; align-items: center; z-index: 100;
+        }
+        .spinner { width: 40px; height: 40px; border: 4px solid #f0e0dc; border-top-color: var(--accent); border-radius: 50%; animation: spin 0.9s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .hidden { display: none !important; }
+        .waitlist-badge { display: inline-block; background: #FF5722; color: white; font-size: 0.72em; padding: 2px 8px; border-radius: 10px; margin-left: 5px; font-weight: bold; }
+        .fee-breakdown { background: rgba(141,110,99,0.08); padding: 14px; border-radius: 10px; margin-top: 15px; }
+        .instruction-text { font-size: 0.9em; color: #888; margin-top: 2px; }
+        @media (max-width: 600px) {
+            body { padding: 0; }
+            .glass-card { border-radius: 0 0 24px 24px; padding: 24px 18px 30px; margin: 0; max-width: 100%; min-height: 100vh; box-shadow: none; }
+        }
+    </style>
+</head>
+<body>
+<div class="glass-card">
+    <div id="loading"><div class="spinner"></div></div>
+
+    <div id="auth-view">
+        <h2>🌸 執照班模擬考報名系統</h2>
+        <div style="background:rgba(255,255,255,0.6); padding:20px; border-radius:15px; border:1px solid rgba(141,110,99,0.2);">
+            <p style="text-align:center; margin-top:0; color:#6D4C41; font-weight:500;">請先輸入您的學號與姓名</p>
+            <label>學號</label>
+            <input type="text" id="auth-sid" placeholder="">
+            <label>中文姓名 <span style="color:red">*</span></label>
+            <input type="text" id="auth-name" placeholder="請輸入真實姓名">
+            <div id="auth-msg" class="error-msg"></div>
+            <button class="btn" onclick="checkIdentity()">查詢報名資格 →</button>
+        </div>
+    </div>
+
+    <div id="query-view" class="hidden">
+        <h2>🔍 報名紀錄查詢</h2>
+        <div style="background:#FFF8E1; border:1px solid #FFE0B2; padding:18px; border-radius:12px; margin-bottom:15px;">
+            <p style="color:#E65100; font-weight:bold; margin-top:0;">⚠️ 您已完成報名，無法再次修改。</p>
+            <p style="color:#6D4C41; font-size:0.95em; margin-bottom:0;">如需更改場次或請假，請洽詢行政人員協助處理。</p>
+        </div>
+        <div style="background:rgba(255,249,249,0.9); padding:18px 20px; border-radius:14px; line-height:2; border:1px solid rgba(220,180,180,0.3);">
+            <p style="margin:6px 0;"><strong>學號：</strong><span id="query-sid" style="color:#8D6E63"></span></p>
+            <p style="margin:6px 0;"><strong>姓名：</strong><b id="query-name"></b></p>
+            <p style="margin:6px 0;"><strong>梯次：</strong><span id="query-tier"></span></p>
+            <p style="margin:6px 0;"><strong>班級：</strong><span id="query-class"></span></p>
+            <hr style="border:0;border-top:1px dashed #ddd;margin:12px 0">
+            <div style="margin:6px 0;"><strong>報名場次：</strong>
+                <div id="query-sessions" style="padding-left:12px;margin-top:4px;color:#C62828"></div>
+            </div>
+        </div>
+        <button class="btn btn-secondary" onclick="resetToHome()">返回首頁</button>
+    </div>
+
+    <div id="form-view" class="hidden">
+        <h2>🌸 選擇報名場次</h2>
+        <div style="background:rgba(255,255,255,0.8); padding:15px; border-radius:12px; margin-bottom:15px; border:1px dashed #CCA89D;">
+            <p style="margin:5px 0;"><strong>學號：</strong><span id="display-sid" style="color:#8D6E63"></span></p>
+            <p style="margin:5px 0;"><strong>姓名：</strong><b id="display-name"></b></p>
+            <div id="dynamic-selectors" class="hidden">
+                <label style="margin-top:12px">選擇報名班級 <span style="color:red">*</span></label>
+                <select id="sel-class" onchange="updateTierDropdown()">
+                    <option value="">請先選擇班級</option>
+                </select>
+                <label style="margin-top:12px">選擇報名梯次 <span style="color:red">*</span></label>
+                <select id="sel-tier" onchange="renderSessions()">
+                    <option value="">請先選擇班級</option>
+                </select>
+            </div>
+            <div id="locked-selectors" class="hidden" style="margin-top:10px;">
+                <p style="margin:5px 0;"><strong>報名梯次：</strong><span id="locked-tier" style="color:#5D4037"></span></p>
+                <p style="margin:5px 0;"><strong>報名班級：</strong><span id="locked-class" style="color:#5D4037"></span></p>
+            </div>
+        </div>
+        <label>選擇報名場次 <span style="color:red">*</span></label>
+        <div class="instruction-text">※ 規則限制：最多只能選 1堂彩妝 + 1堂護膚 + 2堂全真。<br>※ 報名全真時，必須同時搭配1堂彩妝與1堂護膚。</div>
+        <div id="sessions-wrapper"><div style="text-align:center;color:#aaa;font-size:0.9em;padding:10px;">請先確認上方班級與梯次</div></div>
+        <div id="rule-msg" class="error-msg"></div>
+        <button class="btn" onclick="validateAndReview()">下一步：核對資料 →</button>
+    </div>
+
+    <div id="review-view" class="hidden">
+        <h2>核對資料</h2>
+        <div id="review-content" style="background:rgba(255,249,249,0.9); padding:18px 20px; border-radius:14px; line-height:2; border:1px solid rgba(220,180,180,0.3);"></div>
+        <div id="review-waitlist-warning" class="hidden" style="background:#FFF3E0; border:1px solid #FFE0B2; border-radius:10px; padding:12px; margin:10px 0; color:#E65100; font-size:0.88em;"></div>
+        <button class="btn" onclick="submitForm()">確認無誤，送出報名</button>
+        <button class="btn btn-secondary" onclick="backToForm()">返回修改</button>
+    </div>
+
+    <div id="success-view" class="hidden" style="text-align:center;">
+        <h2 style="color:var(--accent);">🎉 報名成功！</h2>
+        <div style="background:#FFF9F9; padding:22px; border-radius:16px; margin:16px 0; border:2px solid #FADADD;">
+            <p style="font-size:1.1em; font-weight:600; margin:0 0 12px 0; color:var(--earthy-text);">請至櫃台繳費並領取准考證</p>
+            <div class="fee-breakdown" style="text-align:left;">
+                <p style="font-size:0.95em; color:#666; margin:4px 0;"><strong>本次報名費用：</strong></p>
+                <p style="font-size:0.92em; color:#666; margin:4px 0;">押金：$1,000</p>
+                <p style="font-size:0.92em; color:#666; margin:4px 0;">行政處理費：$100</p>
+                <hr style="border:1px solid rgba(0,0,0,0.08); margin:10px 0;">
+                <p style="font-size:1.05em; font-weight:bold; color:var(--earthy-text); margin:4px 0;">報名總計：$1,100</p>
+            </div>
+            <div id="waitlist-success-msg" class="hidden" style="background:#FFF3E0; border:1px solid #FFE0B2; border-radius:10px; padding:14px; margin-top:12px; color:#E65100; text-align:left; font-size:0.9em;"></div>
+        </div>
+        <button class="btn btn-secondary" onclick="resetToHome()" style="margin-top:0;">返回首頁 (結束)</button>
+        <div style="margin-top:10px; font-size:0.85em; color:#999;">系統將於 10 秒後自動返回</div>
+    </div>
+</div>
+
+<script>
+    let sessionAvail   = {};
+    let serverClasses  = [];
+    let serverMapByCls = {};
+    let auth = { isMatch: false, sid:'', name:'', matches: [], selectedMatch: null };
+    let resetTimer;
+
+    window.onload = function() {
+        google.script.run
+            .withSuccessHandler(function(res) {
+                document.getElementById('loading').classList.add('hidden');
+                sessionAvail   = res.availability  || {};
+                serverClasses  = res.classGroups   || [];
+                serverMapByCls = res.sessionMapByClass || {};
+            })
+            .withFailureHandler(function(err) {
+                document.getElementById('loading').classList.add('hidden');
+                document.getElementById('auth-msg').innerText = '系統載入失敗，請重新整理頁面';
+            })
+            .getMockExamSettings();
+    };
+
+    function checkIdentity() {
+        const sid  = document.getElementById('auth-sid').value.trim();
+        const name = document.getElementById('auth-name').value.trim();
+        const msg  = document.getElementById('auth-msg');
+        msg.innerText = "";
+        if (!name) { msg.innerText = "請輸入姓名"; return; }
+        document.getElementById('loading').classList.remove('hidden');
+        google.script.run
+            .withSuccessHandler(function(res) {
+                document.getElementById('loading').classList.add('hidden');
+                if (!res.isMatch) {
+                    msg.innerText = "⚠️ 查無您的學籍資料，請確認學號與姓名是否正確，或洽詢行政人員。";
+                    return;
+                }
+                auth = { sid, name, isMatch: true, matches: res.matches, selectedMatch: null };
+                if (auth.matches.length === 1 && auth.matches[0].registeredSessions) {
+                    auth.selectedMatch = auth.matches[0];
+                    showQueryMode();
+                    return;
+                }
+                alert('請正確勾選參加場次，補習班於考試前三天依據您勾選的場次進行提醒通知。');
+                setupFormView();
+                document.getElementById('auth-view').classList.add('hidden');
+                document.getElementById('form-view').classList.remove('hidden');
+                window.scrollTo(0, 0);
+            })
+            .withFailureHandler(function(err) {
+                document.getElementById('loading').classList.add('hidden');
+                msg.innerText = "查詢失敗：" + err.message;
+            })
+            .verifyStudent({ sid, name });
+    }
+
+    function showQueryMode() {
+        document.getElementById('query-sid').innerText = auth.sid || '(未填寫)';
+        document.getElementById('query-name').innerText = auth.name;
+        document.getElementById('query-tier').innerText = auth.selectedMatch.tier;
+        document.getElementById('query-class').innerText = auth.selectedMatch.classGroup;
+        const note = auth.selectedMatch.note || "";
+        const sessions = auth.selectedMatch.registeredSessions.split(/[\n,]/).map(s=>s.trim()).filter(Boolean);
+        document.getElementById('query-sessions').innerHTML = sessions.map(s => {
+            const waitTag = note.includes("[候補: " + s + "]") ? ' <span style="color:#FF5722;font-size:0.85em;">(候補)</span>' : '';
+            return `✔️ ${s}${waitTag}`;
+        }).join('<br>');
+        document.getElementById('auth-view').classList.add('hidden');
+        document.getElementById('query-view').classList.remove('hidden');
+        window.scrollTo(0, 0);
+    }
+
+    function setupFormView() {
+        document.getElementById('display-sid').innerText  = auth.sid || '(未填寫)';
+        document.getElementById('display-name').innerText = auth.name;
+        document.getElementById('locked-selectors').classList.remove('hidden');
+        const tierContainer  = document.getElementById('locked-tier');
+        const classContainer = document.getElementById('locked-class');
+        if (auth.matches.length === 1) {
+            auth.selectedMatch = auth.matches[0];
+            tierContainer.innerText = auth.selectedMatch.tier;
+            classContainer.innerHTML = auth.selectedMatch.classGroup;
+            renderSessions();
+        } else if (auth.matches.length > 1) {
+            tierContainer.innerText = "請由下方選單選擇";
+            let selectHtml = `<select onchange="handleMatchSelection(this.value)" style="margin-top:6px; padding:10px; border-radius:8px; border:1.5px solid #A1887F; width:100%; max-width:300px; background:#fff;">`;
+            selectHtml += `<option value="">👉 請選擇您的班級紀錄</option>`;
+            auth.matches.forEach((m, index) => {
+                const mark = m.registeredSessions ? " (已報名)" : "";
+                selectHtml += `<option value="${index}">[${m.tier}] ${m.classGroup}${mark}</option>`;
+            });
+            selectHtml += `</select>`;
+            classContainer.innerHTML = selectHtml;
+            auth.selectedMatch = null;
+            document.getElementById('sessions-wrapper').innerHTML = '<div style="color:#aaa;padding:8px;text-align:center;">請先從上方選單選擇要報名的班級</div>';
+        } else {
+            document.getElementById('dynamic-selectors').classList.remove('hidden');
+            document.getElementById('locked-selectors').classList.add('hidden');
+            const clsSel = document.getElementById('sel-class');
+            clsSel.innerHTML = '<option value="">請選擇班級</option>';
+            serverClasses.forEach(c => clsSel.innerHTML += `<option value="${c}">${c}</option>`);
+        }
+    }
+
+    function handleMatchSelection(indexStr) {
+        if (indexStr === "") {
+            auth.selectedMatch = null;
+            document.getElementById('locked-tier').innerText = "請由下方選單選擇";
+            document.getElementById('sessions-wrapper').innerHTML = '<div style="color:#aaa;padding:8px;text-align:center;">請先從上方選單選擇要報名的班級</div>';
+            return;
+        }
+        auth.selectedMatch = auth.matches[parseInt(indexStr)];
+        if (auth.selectedMatch.registeredSessions) {
+            document.getElementById('form-view').classList.add('hidden');
+            showQueryMode();
+            return;
+        }
+        document.getElementById('locked-tier').innerText = auth.selectedMatch.tier;
+        renderSessions();
+    }
+
+    function updateTierDropdown() {
+        const selClass = document.getElementById('sel-class').value;
+        const tierSel  = document.getElementById('sel-tier');
+        tierSel.innerHTML = '<option value="">請選擇梯次</option>';
+        if (selClass && serverMapByCls[selClass]) {
+            Object.keys(serverMapByCls[selClass]).forEach(t => tierSel.innerHTML += `<option value="${t}">${t}</option>`);
+        }
+        renderSessions();
+    }
+
+    function renderSessions() {
+        const wrapper = document.getElementById('sessions-wrapper');
+        const cls  = auth.selectedMatch ? auth.selectedMatch.classGroup : document.getElementById('sel-class').value;
+        const tier = auth.selectedMatch ? auth.selectedMatch.tier : document.getElementById('sel-tier').value;
+        if (!tier || !cls) {
+            wrapper.innerHTML = '<div style="color:#aaa;padding:8px;text-align:center;">請先確認班級與梯次</div>';
+            return;
+        }
+        const sessList = (serverMapByCls[cls] && serverMapByCls[cls][tier]) ? serverMapByCls[cls][tier] : [];
+        const groups   = { "彩妝": [], "護膚": [], "全真": [], "其他": [] };
+        sessList.forEach(sess => {
+            if      (sess.includes("彩妝")) groups["彩妝"].push(sess);
+            else if (sess.includes("護膚")) groups["護膚"].push(sess);
+            else if (sess.includes("全真")) groups["全真"].push(sess);
+            else                            groups["其他"].push(sess);
+        });
+        let html = '';
+        ["彩妝","護膚","全真","其他"].forEach(type => {
+            if (groups[type].length > 0) html += buildGroup(type, groups[type]);
+        });
+        if (!html) html = '<div style="color:#aaa;padding:8px;text-align:center;">所選班級梯次暫無可選場次，請洽行政人員。</div>';
+        wrapper.innerHTML = html;
+    }
+
+    function buildGroup(type, list) {
+        let html = `<div class="session-category"><h4>${type}場次選項</h4>`;
+        list.forEach(sess => {
+            const a   = sessionAvail[sess];
+            // ⭐ 額滿時顯示橘色「額滿(候補)」徽章
+            const badge = (a && a.limit > 0 && a.isFull) ? '<span class="waitlist-badge">額滿(候補)</span>' : '';
+            html += `
+            <div class="item-checkbox">
+                <label>
+                    <input type="checkbox" name="sessions" value="${sess}" data-type="${type}" onchange="checkSessionFull(this)">
+                    <span>${sess} ${badge}</span>
+                </label>
+            </div>`;
+        });
+        return html + '</div>';
+    }
+
+    // ⭐ 勾選額滿場次時跳出確認提示
+    function checkSessionFull(cb) {
+        if (!cb.checked) return;
+        const a = sessionAvail[cb.value];
+        if (a && a.limit > 0 && a.isFull) {
+            const isConfirm = confirm(`⚠️ 此場次名額已滿！\n是否同意排入候補？\n(若有名額釋出，將於考前3天另行通知)`);
+            if (!isConfirm) { cb.checked = false; }
+        }
+    }
+
+    function validateAndReview() {
+        const msg = document.getElementById('rule-msg');
+        msg.innerText = "";
+        const cls  = auth.selectedMatch ? auth.selectedMatch.classGroup : document.getElementById('sel-class').value;
+        const tier = auth.selectedMatch ? auth.selectedMatch.tier : document.getElementById('sel-tier').value;
+        if (!tier || !cls) { msg.innerText = "請確認已選擇班級與梯次"; return; }
+        const checked = Array.from(document.querySelectorAll('input[name="sessions"]:checked'));
+        if (checked.length === 0) { msg.innerText = "請選擇至少一場報名場次"; return; }
+        let cMakeup = 0, cSkin = 0, cFull = 0;
+        checked.forEach(cb => {
+            if (cb.dataset.type === "彩妝") cMakeup++;
+            else if (cb.dataset.type === "護膚") cSkin++;
+            else if (cb.dataset.type === "全真") cFull++;
+        });
+        if (cMakeup > 1) { msg.innerText = "⚠️ 規則限制：彩妝最多只能選擇 1 堂！"; return; }
+        if (cSkin > 1)   { msg.innerText = "⚠️ 規則限制：護膚最多只能選擇 1 堂！"; return; }
+        if (cFull > 2)   { msg.innerText = "⚠️ 規則限制：全真最多只能選擇 2 堂！"; return; }
+        if (cFull > 0 && (cMakeup < 1 || cSkin < 1)) {
+            msg.innerText = "⚠️ 報名全真時，必須同時搭配 1堂彩妝 與 1堂護膚！";
+            return;
+        }
+        const sessions = checked.map(cb => cb.value);
+        let html = '';
+        html += `<p style="margin:6px 0"><strong>學號：</strong><span style="color:#8D6E63">${auth.sid || '(未填寫)'}</span></p>`;
+        html += `<p style="margin:6px 0"><strong>姓名：</strong><b>${auth.name}</b></p>`;
+        html += `<p style="margin:6px 0"><strong>班級：</strong>${cls}</p>`;
+        html += `<p style="margin:6px 0"><strong>梯次：</strong>${tier}</p>`;
+        html += `<hr style="border:0;border-top:1px dashed #ddd;margin:12px 0">`;
+        html += `<div style="margin:6px 0"><strong>報名場次：</strong><div style="padding-left:12px;margin-top:4px;color:#C62828">`;
+        html += sessions.map(s => {
+            const a = sessionAvail[s];
+            const waitTag = (a && a.isFull) ? ' <span style="color:#FF5722;font-size:0.85em;">(候補)</span>' : '';
+            return `✔️ ${s}${waitTag}`;
+        }).join('<br>') + `</div></div>`;
+        document.getElementById('review-content').innerHTML = html;
+        // ⭐ 候補警告提示
+        const fullSessions = sessions.filter(s => sessionAvail[s] && sessionAvail[s].isFull);
+        if (fullSessions.length > 0) {
+            const warnEl = document.getElementById('review-waitlist-warning');
+            warnEl.innerHTML = `⚠️ <b>以下場次為候補報名：</b><br>${fullSessions.join('<br>')}`;
+            warnEl.classList.remove('hidden');
+        } else {
+            document.getElementById('review-waitlist-warning').classList.add('hidden');
+        }
+        auth.finalTier       = tier;
+        auth.finalClassGroup = cls;
+        auth.finalSessions   = sessions;
+        document.getElementById('form-view').classList.add('hidden');
+        document.getElementById('review-view').classList.remove('hidden');
+        window.scrollTo(0, 0);
+    }
+
+    function backToForm() {
+        document.getElementById('form-view').classList.remove('hidden');
+        document.getElementById('review-view').classList.add('hidden');
+        window.scrollTo(0, 0);
+    }
+
+    function resetToHome() {
+        if (resetTimer) clearTimeout(resetTimer);
+        document.getElementById('auth-sid').value = '';
+        document.getElementById('auth-name').value = '';
+        document.getElementById('auth-msg').innerText = '';
+        ['query-view','form-view','review-view','success-view'].forEach(id => document.getElementById(id).classList.add('hidden'));
+        document.getElementById('review-waitlist-warning').classList.add('hidden');
+        document.getElementById('waitlist-success-msg').classList.add('hidden');
+        document.getElementById('auth-view').classList.remove('hidden');
+        auth = { isMatch: false, sid:'', name:'', matches: [], selectedMatch: null };
+        window.scrollTo(0, 0);
+    }
+
+    function submitForm() {
+        document.getElementById('loading').classList.remove('hidden');
+        const payload = {
+            sid:        auth.sid,
+            name:       auth.name,
+            tier:       auth.finalTier,
+            classGroup: auth.finalClassGroup,
+            sessions:   auth.finalSessions,
+            rowIndex:   auth.selectedMatch ? auth.selectedMatch.rowIndex : null
+        };
+        google.script.run
+            .withSuccessHandler(function(res) {
+                document.getElementById('loading').classList.add('hidden');
+                if (res.status === "success") {
+                    document.getElementById('review-view').classList.add('hidden');
+                    document.getElementById('success-view').classList.remove('hidden');
+                    const wm = document.getElementById('waitlist-success-msg');
+                    if (res.isWaitlist && res.waitlistSessions && res.waitlistSessions.length > 0) {
+                        wm.innerHTML = `<b>【候補通知】</b><br>以下場次已滿，已為您登記候補：<br>${res.waitlistSessions.join('<br>')}`;
+                        wm.classList.remove('hidden');
+                    }
+                    window.scrollTo(0, 0);
+                    resetTimer = setTimeout(resetToHome, 10000);
+                } else {
+                    alert("報名失敗：" + res.message);
+                    backToForm();
+                }
+            })
+            .withFailureHandler(function(err) {
+                document.getElementById('loading').classList.add('hidden');
+                alert("連線失敗，請稍後再試：" + err.message);
+                backToForm();
+            })
+            .submitMockRegistration(payload);
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,1459 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <base target="_top">
+    <title>模考管理後台</title>
+    <style>
+        body { background: linear-gradient(135deg, #FCEFF0 0%, #F0D4D6 100%); font-family: 'Segoe UI','Microsoft JhengHei',sans-serif; margin:0; padding:15px; color:#5D4037; min-height:100vh; }
+        button { cursor:pointer; }
+        * { box-sizing: border-box; } 
+        
+        .container { max-width:1200px; margin:auto; width: 100%; }
+        
+        .pos-header { background:#fff; padding:20px; border-radius:15px; display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:20px; flex-wrap:wrap; gap:15px; }
+        .header-left { display:flex; flex-direction:column; gap:10px; }
+        .header-actions { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+        .header-stats { display:flex; gap:12px; flex-wrap:wrap; align-items:flex-start; }
+        .stat-box { background:#FFF9F9; border:1px solid #FADADD; padding:10px 20px; border-radius:10px; text-align:center; flex: 1; min-width: 110px; }
+        .stat-val { font-size:1.4em; font-weight:bold; color:#8D6E63; }
+        
+        .tab-nav { display:flex; gap:10px; margin-bottom:15px; flex-wrap: wrap; }
+        .tab-btn { padding:10px 22px; border:none; border-radius:20px; cursor:pointer; background:rgba(255,255,255,0.55); font-weight:bold; color:#5D4037; white-space: nowrap; }
+        .tab-btn.active { background:#8D6E63; color:#fff; }
+        .sync-area { margin-left:auto; display:flex; align-items:center; gap:10px; flex-wrap: wrap; justify-content: flex-end; }
+        
+        .tbl-wrap { padding:20px; overflow-x:auto; background:#fff; border-radius:20px; box-shadow:0 4px 20px rgba(0,0,0,0.08); margin-bottom:20px; border:1px solid #EEE; width: 100%; }
+        .filter-bar { margin-bottom:12px; display:flex; gap:10px; align-items:center; flex-wrap:wrap; width: 100%; }
+        .ef { width:100%; margin-bottom:8px; padding:10px 11px; border:1px solid #ddd; border-radius:8px; font-size:15px; }
+        .filter-bar select, .filter-bar input { flex: 1; min-width: 160px; margin: 0 !important; }
+        
+        .class-btn { padding:10px 16px; border:1.5px solid #D7CCC8; border-radius:12px; background:#fff; color:#5D4037; font-weight:bold; font-size:15px; transition:all 0.2s; box-shadow: 0 2px 5px rgba(0,0,0,0.05); flex:1; min-width:120px; text-align:center; }
+        .class-btn:hover { background:#FFF3E0; border-color:#FFB74D; transform:translateY(-1px); }
+        .class-btn.active { background:linear-gradient(135deg, #8D6E63, #6D4C41); color:#fff; border-color:#5D4037; box-shadow: 0 4px 10px rgba(109,76,65,0.3); }
+
+        table { width:100%; border-collapse:collapse; min-width: 800px; } 
+        th { text-align:left; padding:11px 14px; border-bottom:2px solid #FADADD; color:#8D6E63; white-space:nowrap; font-size:0.9em; }
+        td { padding:10px 14px; border-bottom:1px solid #F5F5F5; vertical-align:top; font-size:0.9em; }
+        tr:hover td { background:#FFF9F9; cursor:pointer; }
+        
+        .modal { display:none; position:fixed; z-index:200; left:0; top:0; width:100%; height:100%; background:rgba(0,0,0,0.45); justify-content:center; align-items:center; padding: 10px; }
+        .mc { background:#fff; padding:26px; border-radius:15px; width:480px; max-width:100%; position:relative; max-height:92vh; overflow-y:auto; }
+        .close { position:absolute; right:16px; top:10px; font-size:26px; cursor:pointer; color:#aaa; padding: 5px; }
+        .btn-act { width:100%; padding:15px 18px; margin:8px 0; border:1px solid rgba(161,136,127,0.3); border-radius:13px; font-size:15px; cursor:pointer; text-align:left; display:flex; justify-content:space-between; align-items:center; background:rgba(188,170,164,0.18); color:#5D4037; transition:all 0.2s; font-weight:600; }
+        .btn-act:hover { background:rgba(141,110,99,0.32); color:#fff; }
+        .btn-p { background:linear-gradient(135deg,#8D6E63,#6D4C41); color:#fff; border:none; padding:12px 20px; border-radius:11px; cursor:pointer; font-size:15px; transition:all 0.2s; }
+        .btn-p:hover { background:linear-gradient(135deg,#795548,#5D4037); transform:translateY(-1px); }
+        .btn-ghost { width:100%; border:none; padding:12px; margin-top:8px; border-radius:10px; background:#F5F5F5; color:#666; font-size: 15px; }
+        .hidden { display:none !important; }
+        .el { display:block; font-weight:600; margin-bottom:4px; font-size:0.9em; color:#6D4C41; margin-top:10px; }
+        
+        .tag-unreg { background:#FFEBEE; color:#C62828; padding:2px 7px; border-radius:5px; font-size:0.8em; font-weight:bold; }
+        .sess-badge { display:inline-block; font-size:0.78em; padding:2px 8px; border-radius:10px; font-weight:bold; margin-left:4px; margin-top:3px; }
+        .sess-absent { background:#FFCDD2; color:#C62828; }
+        .sess-leave  { background:#FFF9C4; color:#F57F17; }
+        .sess-wait   { background:#BBDEFB; color:#1565C0; }
+
+        .batch-bar { display:none; position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:#5D4037; color:#fff; padding:14px 28px; border-radius:40px; box-shadow:0 8px 25px rgba(0,0,0,0.25); align-items:center; gap:18px; z-index:300; width: max-content; max-width: 95%; flex-wrap: wrap; justify-content: center; }
+        #loading { position:fixed; inset:0; display:none; flex-direction:column; justify-content:center; align-items:center; background:rgba(255,255,255,0.85); z-index:9999; font-size:1.2em; color:#8D6E63; font-weight:bold; gap:12px; }
+        .spinner { width:40px; height:40px; border:4px solid #f0e0dc; border-top-color:#8D6E63; border-radius:50%; animation:spin 0.9s linear infinite; }
+        @keyframes spin { to { transform:rotate(360deg); } }
+        canvas { border:2px dashed #DDD; border-radius:10px; cursor:crosshair; background:#FAFAFA; width:100%; touch-action:none; }
+
+        .co-block { margin-bottom:12px; border-radius:10px; padding:12px; }
+        .co-morning { background:#FFFDE7; border:1px solid #FBC02D; }
+        .co-evening { background:#E3F2FD; border:1px solid #1976D2; }
+        .co-shift-h { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; border-bottom:1px dashed rgba(0,0,0,0.08); padding-bottom:5px; font-weight:bold; }
+        .co-staff-r { display:flex; justify-content:space-between; font-size:0.92em; padding:6px 0; border-bottom:1px solid rgba(0,0,0,0.05); }
+
+        .dash-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 15px; margin-top: 15px; }
+        .dash-card { background: #fff; padding: 20px 10px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); text-align: center; border: 1px solid #eee; cursor: pointer; transition: all 0.2s ease; position: relative; overflow: hidden; }
+        .dash-card:hover { transform: translateY(-4px); box-shadow: 0 8px 25px rgba(0,0,0,0.1); border-color: #A1887F; }
+        .dash-card:active { transform: translateY(-1px); }
+        .dash-card::after { content: '點擊查看'; position: absolute; bottom: 4px; left: 0; right: 0; font-size: 0.7em; color: #aaa; opacity: 0; transition: opacity 0.2s; }
+        .dash-card:hover::after { opacity: 1; }
+        .dash-card .num { font-size: 2.2em; font-weight: bold; color: #8D6E63; margin: 10px 0; transition: transform 0.2s; }
+        .dash-card:hover .num { transform: scale(1.08); }
+        .dash-card .label { font-size: 0.9em; color: #666; font-weight: 600; }
+
+        @media (max-width: 768px) {
+            body { padding: 4px; }
+            .pos-header { flex-direction: column; padding: 12px; }
+            .header-left, .header-actions, .header-stats { width: 100%; justify-content: space-between; gap: 8px; }
+            .stat-box { min-width: 48%; padding: 8px; font-size:0.9em; }
+            .tab-nav { justify-content: stretch; flex-wrap: wrap; }
+            .tab-btn { flex: 1 1 40%; text-align: center; font-size: 0.9em; padding: 10px; }
+            .sync-area { width: 100%; justify-content: space-between; margin-left: 0; margin-bottom: 10px; }
+            
+            /* FILTER BAR VERTICAL STACK */
+            .filter-bar { flex-direction: column; gap: 8px; align-items: stretch; }
+            .filter-bar > div { width: 100% !important; flex: none !important; }
+            .filter-bar select, .filter-bar input { width: 100% !important; min-width: 100%; margin-top: 5px; font-size: 0.95em; } 
+            
+            #chart-stats { width: 100%; text-align: left; margin-top: 5px; } 
+            .mc { padding: 15px; width: 100%; height: auto; }
+            #action-menu > div { flex-direction: column; } 
+            .dash-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+
+            /* TABLE REVERT TO HORIZONTAL WITH SCALING */
+            .table-wrap { overflow-x: auto; width: 100%; margin: 0; padding: 0; }
+            table { width: 100%; min-width: 800px; font-size: 0.9em; } /* Shrink font slightly so more fits */
+
+            /* LIST ROW CONDENSED */
+            .list-row { padding: 10px; gap: 8px; }
+            .att-status-select { padding: 6px; font-size: 0.95em; }
+            .list-info-name { font-size: 1.1em; }
+            .list-info { gap: 6px; }
+            .idx-badge { width: 22px; height: 22px; font-size: 0.75em; }
+            .btn-p, .btn-s, .btn-ghost { padding: 10px; font-size: 0.95em; }
+            canvas { width: 100%; }
+        }
+
+        /* NEW ADDITION: INLINE CSS FOR THE LIST-BASED UI */
+        .att-status-select.s-normal { background-color: #FAFAFA; color: #5D4037; border-color:#ccc; }
+        .att-status-select.s-absent { background-color: #FFEBEE; color: #C62828; border-color:#EF9A9A; }
+        .att-status-select.s-leave { background-color: #FFF9C4; color: #F57F17; border-color:#FFF59D; }
+        .att-status-select.s-waitlist { background-color: #E1F5FE; color: #0277BD; border-color:#81D4FA; }
+        .att-inline { margin-left: 10px; width: 110px !important; padding: 4px; border-radius: 6px; font-weight: bold; cursor: pointer; display: inline-block; font-size: 0.9em; }
+        
+        .list-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 20px; border-bottom: 1px dashed #D7CCC8; transition: background 0.2s; }
+        .list-row:last-child { border-bottom: none; }
+        .list-row:hover { background: #FFF9F9; }
+        .list-info { display: flex; flex-direction: column; cursor: pointer; flex-grow: 1; text-align: left; }
+        .list-info-name { font-weight: bold; font-size: 1.1em; color: #5D4037; }
+        .list-info-hint { font-size: 0.85em; color: #888; margin-top: 4px; }
+        .list-row-wait { background: #FFF8E1; border-left: 5px solid #FFCC80; }
+
+        /* ======== PREMIUM CARD VIEW CSS ======== */
+        .chart-box { padding:20px 24px; display:flex; flex-wrap:wrap; gap:18px; align-items:flex-start; }
+        .seat { 
+            display:flex; flex-direction:column; padding:18px 22px; border-radius:12px; background:#fff; 
+            position:relative; cursor:pointer; min-width:145px; overflow:hidden;
+            box-shadow:0 6px 16px rgba(0,0,0,0.04); transition:all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            border:1px solid rgba(0,0,0,0.04);
+        }
+        .seat:hover { transform:translateY(-4px); box-shadow:0 12px 24px rgba(0,0,0,0.08); border-color:#D7CCC8; }
+        .seat.absent { border-left: 4px solid #D27B7B; }
+        .seat.leave { border-left: 4px solid #DBA883; }
+        .seat.waitlist { border-left: 4px solid #8BA9BC; }
+        /* .seat-idx removed - sequence numbers not needed */
+        .seat-name { font-size:1.3em; font-weight:800; color:#37474F; margin-bottom:4px; letter-spacing:1px; z-index:1; }
+        .seat-sid { font-size:0.9em; color:#90A4AE; font-weight:600; z-index:1; }
+        .seat-tag { 
+            display:inline-block; font-size:0.7em; padding:4px 10px; border-radius:12px; 
+            font-weight:bold; margin-top:12px; width:fit-content; z-index:1; letter-spacing:0.5px;
+        }
+        .tag-absent { background:#F5E6E6; color:#AD5B5B; }
+        .tag-leave { background:#F6EFEA; color:#B07C55; }
+        .tag-wait { background:#E7EEF1; color:#5D7C91; }
+
+        /* ======== PREMIUM HEADERS & SECTIONS ======== */
+        .premium-header {
+            padding:16px 24px; border-radius:12px 12px 0 0; margin:0; 
+            font-size:1.15em; font-weight:800; display:flex; align-items:center; gap:10px;
+        }
+        .header-reg { background:linear-gradient(135deg, #FAFAFA, #F5F5F5); border-bottom:1px solid #EEEEEE; color:#455A64; }
+        .header-wait { background:linear-gradient(135deg, #FFF8E1, #FFECB3); border-bottom:1px solid #FFE082; color:#E65100; }
+        .section-wrap { width:100%; border:1px solid rgba(0,0,0,0.05); border-radius:12px; overflow:hidden; background:#FAFAFA; box-shadow:0 4px 12px rgba(0,0,0,0.02); }
+
+        /* ======== TOGGLE SWITCH CSS ======== */
+        .toggle-container { display:flex; align-items:center; gap:8px; border-radius:30px; }
+        .switch { position: relative; display: inline-block; width: 50px; height: 28px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #E0E0E0; transition: .3s; border-radius: 28px; border: 1px solid #D7CCC8;}
+        .slider:before { position: absolute; content: ""; height: 22px; width: 22px; left: 2px; bottom: 2px; background-color: white; transition: .3s; border-radius: 50%; box-shadow:0 2px 5px rgba(0,0,0,0.2);}
+        input:checked + .slider { background-color: #8D6E63; border-color:#6D4C41; }
+        input:checked + .slider:before { transform: translateX(20px); }
+        
+        /* ======== LIST VIEW BADGE ======== */
+        .idx-badge { display:inline-flex; justify-content:center; align-items:center; width:26px; height:26px; border-radius:50%; background:#F5F5F5; color:#8D6E63; font-size:0.8em; margin-right:10px; font-weight:bold; box-shadow:inset 0 1px 3px rgba(0,0,0,0.1); }
+    </style>
+</head>
+<body>
+<div id="loading"><div class="spinner"></div><span id="loading-msg">載入中...</span></div>
+
+<div class="container">
+    <div class="pos-header">
+        <div class="header-left">
+            <h2 style="margin:0;"> 模考管理後台</h2>
+            <div class="header-actions">
+                <input type="date" id="pos-date" class="ef" style="width:140px; margin:0; cursor:pointer;" onchange="updatePosStats()">
+                <button onclick="openCheckout()" style="background:#5D4037;color:#fff;border:none;padding:10px 16px;border-radius:8px;font-weight:bold;">結帳</button>
+            </div>
+        </div>
+        <div class="header-stats">
+            <div class="stat-box"><div class="stat-val" id="day-total">$0</div>早班收款</div>
+            <div class="stat-box"><div class="stat-val" id="night-total">$0</div>晚班收款</div>
+            <div class="stat-box" style="background:#FFEBEE;border:1.5px solid #EF9A9A;">
+                <div class="stat-val" style="color:#C62828;" id="today-total">$0</div>
+                <span style="font-size:0.8em;color:#666;" id="today-label">本日實收總計</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="tab-nav">
+        <button class="tab-btn active" onclick="switchTab('list',this)">學員清單</button>
+        <button class="tab-btn" id="tab-btn-chart" onclick="switchTab('chart',this)">座位表/出缺席</button>
+        <button class="tab-btn" id="tab-btn-dash" onclick="switchTab('dash',this)"> 統計儀表板</button>
+        <div class="sync-area">
+            <span id="sync-time" style="font-size:0.8em;color:#999;"></span>
+        </div>
+    </div>
+
+    <div id="view-dash" class="tbl-wrap hidden">
+        <h3 style="margin-top:0; color:#5D4037; border-bottom:2px solid #FADADD; padding-bottom:10px;">電聯追蹤與轉化數據</h3>
+        <div class="filter-bar">
+            <select id="dash-class" class="ef" onchange="updateDashTierDropdown()"><option value="">請選擇班級</option></select>
+            <select id="dash-tier" class="ef" onchange="renderDashboard()"><option value="">請先選擇班級</option></select>
+        </div>
+        <div id="dash-content" class="dash-grid">
+            <div style="grid-column: 1/-1; text-align:center; color:#aaa; padding:40px;">請從上方選單選擇班級與梯次進行統計</div>
+        </div>
+    </div>
+
+    <div id="view-list" class="tbl-wrap">
+        <div class="filter-bar">
+            <select id="list-class" class="ef" onchange="updateListTierDropdown()">
+                <option value="">1. 請選擇班級</option>
+            </select>
+            <select id="list-tier" class="ef" onchange="filterTable()">
+                <option value="">2. 請先選擇班級</option>
+            </select>
+            <input type="text" id="search" onkeyup="filterTable()" placeholder="搜尋姓名/學號 (輔助)..." class="ef">
+        </div>
+        <table>
+            <thead>
+                <tr>
+                    <th style="width:28px;"><input type="checkbox" id="check-all" onclick="toggleAllChecks()"></th>
+                    <th style="width:55px;text-align:center;">流水號</th>
+                    <th>結帳狀態</th><th>學號</th><th>姓名</th><th>班級/梯次</th><th>場次</th><th>金額</th><th>備註/出缺席</th>
+                </tr>
+            </thead>
+            <tbody id="table-body">
+                <tr><td colspan="9" style="text-align:center;color:#999;padding:40px;font-size:1.1em;">請先從上方選單選擇「班級」與「梯次」進行篩選</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div id="view-chart" class="tbl-wrap hidden">
+        <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:15px; padding-bottom:15px; border-bottom:1px dashed #D7CCC8; flex-wrap:wrap; gap:10px;">
+            <div id="chart-class-buttons" style="display:flex; gap:10px; flex-wrap:wrap; flex:1;"></div>
+            
+            <div class="toggle-container" title="顯示模式切換" style="background:#fff; padding:5px 8px; box-shadow:0 2px 8px rgba(0,0,0,0.06);">
+                <label class="switch">
+                    <input type="checkbox" id="view-mode-toggle" onchange="updateChartFilter()" checked>
+                    <span class="slider"></span>
+                </label>
+            </div>
+        </div>
+        
+        <div class="filter-bar">
+            <div style="flex:1;"><label class="el" style="margin-top:0;">梯次</label><select id="chart-tier" class="ef" onchange="updateChartSessionDropdown()"><option value="">請先選擇班級卡片</option></select></div>
+            <div style="flex:1;"><label class="el" style="margin-top:0;">場次</label><select id="chart-session" class="ef" onchange="updateChartFilter()"><option value="">請先選擇梯次</option></select></div>
+            <div style="flex:1;"><label class="el" style="margin-top:0;">關鍵字搜尋</label><input type="text" id="chart-search" class="ef" onkeyup="updateChartFilter()" placeholder="請輸入姓名或學號..." style="min-width:180px;"></div>
+            <div id="chart-stats" style="font-weight:bold;color:#01579B;font-size:1em;flex:1;text-align:right;"></div>
+        </div>
+        <div id="seating-area" style="display:flex;flex-wrap:wrap;gap:14px;justify-content:center;">
+            <div style="width:100%;text-align:center;color:#aaa;margin-top:40px;">請依序點擊「班級按鈕 ➜ 梯次 ➜ 場次」，系統將載入名單。</div>
+        </div>
+    </div>
+</div>
+
+<div class="batch-bar" id="batch-bar">
+    <span id="batch-count">已選0筆</span>
+    <button onclick="openBatchCollect()" class="btn-p" style="padding:9px 18px;font-size:14px;margin:0;"> 批次收款 ($1,100/人)</button>
+    <button onclick="clearChecks()" style="background:rgba(255,255,255,0.15);border:none;color:#fff;padding:8px 14px;border-radius:8px;margin:0;">取消選取</button>
+</div>
+
+<div id="dash-detail-modal" class="modal">
+    <div class="mc" style="width: 600px;">
+        <span class="close" onclick="closeModal('dash-detail-modal')">&times;</span>
+        <h3 id="dash-detail-title" style="margin:0 0 15px 0; color: #5D4037;">名單</h3>
+        <div style="background: #FFF8E1; color: #E65100; font-size: 0.85em; padding: 8px 12px; border-radius: 8px; margin-bottom: 15px;">
+            提示：點擊下方表格內任一學員，可直接開啟編輯視窗進行電聯追蹤！
+        </div>
+        <div style="max-height: 55vh; overflow-y: auto;">
+            <table style="width: 100%; border-collapse: collapse; min-width: 100%;">
+                <thead>
+                    <tr style="background: #f5f5f5;">
+                        <th style="padding: 10px; border-bottom: 2px solid #ddd;">學號</th>
+                        <th style="padding: 10px; border-bottom: 2px solid #ddd;">姓名</th>
+                        <th style="padding: 10px; border-bottom: 2px solid #ddd;">場次狀態</th>
+                        <th style="padding: 10px; border-bottom: 2px solid #ddd;">追蹤紀錄</th>
+                    </tr>
+                </thead>
+                <tbody id="dash-detail-body">
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div id="modal" class="modal">
+    <div class="mc">
+        <span class="close" onclick="closeModal('modal')">&times;</span>
+        <h3 id="modal-title" style="margin-top:0;"></h3>
+
+        <div id="action-menu">
+            <button id="btn-show-collect" class="btn-act" onclick="showSub('collect')" style="background:#E8F5E9; color:#2E7D32;"><span> 確認收款 ($1,100)</span><span></span></button>
+            <button class="btn-act" onclick="showSub('edit')"><span> 修改名單資料</span><span></span></button>
+            <div style="display:flex;gap:8px;">
+                <button class="btn-act" onclick="showSub('attendance')" style="flex:1;background:#FFF3E0;color:#E65100;font-weight:600;"><span> 管理出缺席與候補</span></button>
+                <button class="btn-act" onclick="showSub('refund')" style="flex:1;"><span> 結業/押金結算</span></button>
+            </div>
+            
+            <div style="margin-top: 15px; padding-top: 15px; border-top: 1px dashed #D7CCC8;">
+                <label class="el" style="margin-top:0;">電聯追蹤狀態</label>
+                <select id="crm-status" class="ef" style="margin-bottom:8px; border-color:#90CAF9; background:#E1F5FE; font-weight:bold; color:#0277BD;">
+                    <option value=""> 尚未聯絡</option>
+                    <option value="已報名"> 已報名</option>
+                    <option value="NB(未接)"> NB(未接)</option>
+                    <option value="補課中"> 補課中</option>
+                    <option value="其他原因(看學館)"> 其他原因(看學館)</option>
+                    <option value="不模考會檢定"> 不模考會檢定</option>
+                    <option value="不檢定不模考"> 不檢定不模考</option>
+                    <option value="改下一梯">改下一梯</option>
+                </select>
+                <label class="el" style="margin-top:0;">電聯追蹤紀錄 (歷史留存)</label>
+                <textarea id="crm-note" class="ef" style="height: 60px; resize: vertical; font-size: 0.9em; margin-bottom: 8px;" placeholder="在此輸入學員的通聯狀況或意願..."></textarea>
+                <button onclick="saveCRM()" class="btn-p" style="width: 100%; padding: 10px; font-size: 0.95em; background: #0277BD;">儲存電聯追蹤</button>
+            </div>
+
+            <div style="margin-top: 15px; padding-top: 15px; border-top: 1px dashed #D7CCC8;">
+                <label class="el" style="margin-top:0;"> 系統備註 (出缺席等)</label>
+                <textarea id="quick-note" class="ef" style="height: 60px; resize: vertical; font-size: 0.9em; margin-bottom: 8px;" placeholder="在此輸入其他備註..."></textarea>
+                <button onclick="saveQuickNote()" class="btn-p" style="width: 100%; padding: 10px; font-size: 0.95em; background: #8D6E63;">儲存備註</button>
+            </div>
+        </div>
+
+        <div id="sub-collect" class="hidden">
+            <h4>確認收款</h4>
+            <div style="background:#E8F5E9;padding:14px;border-radius:12px;text-align:center;margin-bottom:16px;">
+                <p style="color:#2E7D32;font-size:1.5em;font-weight:bold;margin:0;">$1,100</p>
+                <p style="color:#888;font-size:0.82em;margin:4px 0;">押金$1,000 + 行政費$100</p>
+                <p style="color:#999;font-size:0.8em;margin-top:6px;">收款成功後將記錄今日日期到系統。</p>
+            </div>
+            <label class="el">經手人員 <span style="color:red">*</span></label><select id="co-p-staff" class="ef"></select>
+            <label class="el">班別 <span style="color:red">*</span></label><select id="co-p-shift" class="ef"></select>
+            <button onclick="submitCollect()" class="btn-p" style="width:100%;background:#2E7D32;margin-top:12px;font-weight:bold;font-size:1.1em;">確認收款儲存</button>
+            <button onclick="backToMenu()" class="btn-ghost">返回</button>
+        </div>
+
+        <div id="sub-edit" class="hidden">
+            <h4>修改資料</h4>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <div style="flex:1;min-width:140px;"><label class="el">班級</label><select class="ef" id="e-class" onchange="populateEditTiers()"></select></div>
+                <div style="flex:1;min-width:140px;"><label class="el">梯次</label><select class="ef" id="e-tier" onchange="renderEditSessions()"></select></div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <div style="flex:1;min-width:140px;"><label class="el">學號</label><input class="ef" id="e-sid"></div>
+                <div style="flex:1;min-width:140px;"><label class="el">姓名</label><input class="ef" id="e-name"></div>
+            </div>
+            <label class="el">場次勾選</label>
+            <div id="e-sess-cont" style="max-height:170px;overflow-y:auto;padding:8px;background:#fafafa;border-radius:8px;border:1px solid #eee;margin-bottom:10px;"></div>
+            <button onclick="saveEdit()" class="btn-p" style="width:100%;">儲存修改</button>
+            <button onclick="backToMenu()" class="btn-ghost">返回</button>
+        </div>
+
+        <div id="sub-attendance" class="hidden">
+            <h4 style="margin-bottom:8px;">出缺席與候補狀態管理</h4>
+            <div style="background:#FFF8E1;padding:16px;border-radius:12px;margin-bottom:10px;">
+                <p style="margin-top:0; font-size:0.9em; color:#666;">將狀態切換為「正常」即可完成手動轉正。</p>
+                <div id="att-sess-cont" style="display:grid;gap:8px;margin-top:10px;"></div>
+                <button onclick="submitAttendance()" class="btn-p" style="background:#E65100;width:100%;margin-top:16px;">儲存變更</button>
+            </div>
+            <button onclick="backToMenu()" class="btn-ghost">返回</button>
+        </div>
+
+        <div id="sub-refund" class="hidden">
+            <h4>結業 / 押金結算</h4>
+            <div id="refund-body" class="hidden">
+                <div style="background:#FFEBEE;padding:16px;border-radius:12px;font-size:0.95em;margin-bottom:12px;">
+                    <p style="margin:4px 0;">有效押金：$1,000</p>
+                    <div id="refund-breakdown" style="margin: 10px 0; padding: 10px; background: rgba(255,255,255,0.6); border-radius: 8px; border: 1px dashed #EF9A9A; font-size: 0.95em;"></div>
+                    <p style="margin:4px 0;">缺席扣款：<span style="color:#C62828; font-weight:bold;">-$<span id="refund-ded">0</span></span></p>
+                    <hr style="border:1px solid rgba(141,110,99,0.2); margin:8px 0;">
+                    <p style="font-size:1.1em;font-weight:bold; margin:4px 0; color:#5D4037;">實退金額：<span id="refund-amt" style="color:#C62828;">$0</span></p>
+                </div>
+                
+                <div id="refund-signature-area">
+                    <label class="el">結算經手人員 <span style="color:red">*</span></label>
+                    <select id="refund-staff" class="ef" style="margin-bottom:12px;"></select>
+                    
+                    <label class="el">請學員簽名確認扣款明細</label>
+                    <div style="position:relative; margin-top:8px;">
+                        <canvas id="sig-canvas" height="140"></canvas>
+                        <button onclick="openFullscreenSignature()" style="position:absolute; top:10px; right:10px; background:rgba(0,0,0,0.6); color:#fff; border:none; padding:6px 12px; border-radius:8px; font-size:0.85em; font-weight:bold; cursor:pointer;">🔍 滿版簽名</button>
+                    </div>
+                    <div style="text-align:right;"><button onclick="clearCanvas()" style="font-size:0.85em;background:none;border:none;color:#999;cursor:pointer;margin:4px 0;">清除重簽</button></div>
+                    <button onclick="processRefund()" class="btn-p" style="width:100%;margin-top:8px;">確認結算存檔</button>
+                </div>
+                
+                <div id="refund-locked-msg" class="hidden" style="color:#C62828; font-weight:bold; text-align:center; padding:15px; background:#FFEBEE; border-radius:10px; margin-top:10px; border: 1px dashed #EF9A9A;">
+                    此學員已完成結業手續。
+                </div>
+            </div>
+            <button onclick="backToMenu()" class="btn-ghost">返回</button>
+        </div>
+    </div>
+</div>
+
+<div id="fs-sig-modal" style="display:none; position:fixed; inset:0; background:rgba(255,255,255,0.98); z-index:9999; padding:20px; box-sizing:border-box; flex-direction:column; backdrop-filter:blur(5px);">
+    <h3 style="margin:0 0 10px; text-align:center; color:#5D4037; font-size: 1.3em;">請在下方滿版區域簽名</h3>
+    <div style="flex:1; border:2px dashed #BCAAA4; border-radius:12px; position:relative; background:#FAFAFA; overflow:hidden; width:100%; box-shadow:inset 0 0 10px rgba(0,0,0,0.05);">
+        <canvas id="fs-sig-canvas" style="position:absolute; top:0; left:0; width:100%; height:100%; border:none; background:transparent; touch-action:none;"></canvas>
+    </div>
+    <div style="margin-top:15px; display:flex; gap:10px; width:100%;">
+        <button onclick="clearFSCanvas()" class="btn-s" style="flex:1; padding:14px; font-size:1.1em; background:#F5F5F5; color:#5D4037; border:1px solid #D7CCC8;">清除</button>
+        <button onclick="saveFullscreenSignature()" class="btn-p" style="flex:2; padding:14px; font-size:1.1em; background:#4CAF50;">完成帶回</button>
+    </div>
+    <button onclick="document.getElementById('fs-sig-modal').style.display='none'" class="btn-ghost" style="margin-top:10px; padding:10px; font-size:1em;">取消</button>
+</div>
+
+<div id="batch-modal" class="modal">
+    <div class="mc">
+        <span class="close" onclick="closeModal('batch-modal')">&times;</span>
+        <h3 style="margin:0;"> 批次收款</h3>
+        <p id="batch-modal-info" style="background:#E8F5E9;padding:12px;border-radius:10px;font-weight:bold;color:#2E7D32;"></p>
+        <label class="el">經手人員 <span style="color:red">*</span></label><select id="batch-staff" class="ef"></select>
+        <label class="el">班別 <span style="color:red">*</span></label><select id="batch-shift" class="ef"></select>
+        <p style="color:#aaa;font-size:0.8em;margin:0 0 10px 0;">收款後將自動記錄今日日期至系統。</p>
+        <button onclick="submitBatchCollect()" class="btn-p" style="width:100%;background:#2E7D32;margin-top:12px;">確認批次收款</button>
+        <button onclick="closeModal('batch-modal')" class="btn-ghost">取消</button>
+    </div>
+</div>
+
+<div id="checkout-modal" class="modal">
+    <div class="mc">
+        <span class="close" onclick="closeModal('checkout-modal')">&times;</span>
+        <h3 style="margin:0 0 15px 0;"> 結帳</h3>
+        <div style="max-height:50vh;overflow-y:auto;margin-bottom:15px;padding-right:5px;">
+            <div class="co-block co-morning">
+                <div class="co-shift-h"><span>早班</span><span id="co-sub-day" style="color:#F57F17;font-size:1.1em;display:flex;align-items:center;">$0</span></div>
+                <div id="co-list-day" style="color:#666;">載入中...</div>
+            </div>
+            <div class="co-block co-evening">
+                <div class="co-shift-h"><span>晚班</span><span id="co-sub-night" style="color:#1976D2;font-size:1.1em;display:flex;align-items:center;">$0</span></div>
+                <div id="co-list-night" style="color:#666;">載入中...</div>
+            </div>
+            <div style="text-align:right;font-size:1.3em;font-weight:bold;color:#C62828;background:#fff;padding:10px;border-radius:10px;box-shadow:inset 0 2px 5px rgba(0,0,0,0.05);margin-top:15px;">
+                結帳日實收總計：<span id="co-total" style="font-size:1.3em;">$0</span>
+            </div>
+        </div>
+        <div style="background:#fff;border-radius:12px;padding:15px;border:1.5px solid #FADADD;margin-top:10px;">
+            <label class="el" style="margin-top:0;">結帳人員</label>
+            <select id="co-staff" class="ef" style="margin-bottom:8px;"></select>
+            <label class="el" style="margin-top:0;">班別</label>
+            <select id="co-shift" class="ef" style="margin-bottom:0;"></select>
+            <button id="btn-checkout-submit" onclick="submitLock()" class="btn-p" style="width:100%;margin-top:12px;font-weight:bold;font-size:1.1em;box-shadow:0 3px 10px rgba(109,76,65,0.3);">結帳</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let allData = [], settings = {}, allSeats = [];
+    let currentRow = null, refundCtx = { deduction:0, finalAmt:0 };
+    let checkedRows = []; 
+    let activeTab = 'list'; 
+    let globalSeqMap = {}; // ⭐ 宣告一個用來儲存流水號的對照表
+
+    let savedState = {
+        listClass: '', listTier: '', search: '',
+        chartClass: '', chartTier: '', chartSession: '',
+        dashClass: '', dashTier: ''
+    };
+
+    window.onload = function() {
+        showLoading('系統啟動中...');
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('pos-date').value = today;
+        initCanvas();
+        refreshAll(true); 
+    };
+
+    function refreshAll(isInitial = false) {
+        if (!isInitial) {
+            savedState.listClass = document.getElementById('list-class').value;
+            savedState.listTier = document.getElementById('list-tier').value;
+            savedState.search = document.getElementById('search').value;
+            savedState.chartTier = document.getElementById('chart-tier') ? document.getElementById('chart-tier').value : '';
+            savedState.chartSession = document.getElementById('chart-session') ? document.getElementById('chart-session').value : '';
+            savedState.dashClass = document.getElementById('dash-class') ? document.getElementById('dash-class').value : '';
+            savedState.dashTier = document.getElementById('dash-tier') ? document.getElementById('dash-tier').value : '';
+        }
+
+        showLoading('資料同步中...');
+        let dashDone = false;
+        let posDone = false;
+
+        function checkDone() {
+            if (dashDone && posDone) hideLoading();
+        }
+
+        // 1. Fetch Dashboard Data (parallel)
+        google.script.run
+            .withSuccessHandler(function(res) {
+                applyDashboardData(res);
+                dashDone = true;
+                checkDone();
+            })
+            .withFailureHandler(function(err){
+                alert('系統載入失敗，請重新整理頁面。' + err.message);
+                dashDone = true;
+                checkDone();
+            })
+            .getDashboardData();
+
+        // 2. Fetch POS Stats (parallel)
+        updatePosStats(function() {
+            posDone = true;
+            checkDone();
+        });
+    }
+
+    function applyDashboardData(res) {
+        settings = res.settings;
+        allData = res.allData;
+        allSeats = res.allSeats;
+
+        // ⭐ 計算絕對流水號
+        globalSeqMap = {};
+        let regList = [];
+        allData.forEach((row, index) => {
+            let tsStr = String(row[15] || '').trim(); // 抓取 P 欄 (索引 15) 的報名時間
+            if (tsStr) {
+                let tsTime = new Date(tsStr).getTime();
+                if (!isNaN(tsTime)) { // 確保時間格式正確
+                    regList.push({ shRow: index + 2, ts: tsTime });
+                }
+            }
+        });
+        regList.sort((a, b) => a.ts - b.ts); // 依時間先後排序
+        regList.forEach((item, i) => {
+            globalSeqMap[item.shRow] = i + 1; // 依照排序結果發放 1, 2, 3... 流水號
+        });
+
+        const staffSel = document.getElementById('co-p-staff');
+        if (staffSel && staffSel.options.length <= 1) {
+            ['co-p-staff','co-staff','batch-staff', 'refund-staff'].forEach(id => {
+                const el = document.getElementById(id);
+                if(el) { el.innerHTML = ''; settings.staff.forEach(n => el.innerHTML += `<option value="${n}">${n}</option>`); }
+            });
+            ['co-p-shift','co-shift','batch-shift'].forEach(id => {
+                const el = document.getElementById(id);
+                if(el) { el.innerHTML = ''; settings.shifts.forEach(x => el.innerHTML += `<option value="${x}">${x}</option>`); }
+            });
+        }
+
+        const lc = document.getElementById('list-class');
+        lc.innerHTML = '<option value="">1. 請選擇班級</option>';
+        (settings.classGroups || []).forEach(c => lc.innerHTML += `<option value="${c}">${c}</option>`);
+        if (savedState.listClass) lc.value = savedState.listClass;
+        updateListTierDropdown(); 
+        if (savedState.listTier) document.getElementById('list-tier').value = savedState.listTier;
+        if (savedState.search) document.getElementById('search').value = savedState.search;
+        filterTable();
+
+        const dc = document.getElementById('dash-class');
+        if (dc) {
+            dc.innerHTML = '<option value="">請選擇班級</option>';
+            (settings.classGroups || []).forEach(c => dc.innerHTML += `<option value="${c}">${c}</option>`);
+            if (savedState.dashClass) dc.value = savedState.dashClass;
+            updateDashTierDropdown();
+            if (savedState.dashTier) document.getElementById('dash-tier').value = savedState.dashTier;
+        }
+
+        const chartBtnContainer = document.getElementById('chart-class-buttons');
+        chartBtnContainer.innerHTML = '';
+        (settings.classGroups || []).forEach(c => {
+            chartBtnContainer.innerHTML += `<button id="btn-cls-${c}" class="class-btn" onclick="selectChartClass('${c}')">${c}</button>`;
+        });
+        
+        if (savedState.chartClass) {
+            selectChartClass(savedState.chartClass);
+            if (savedState.chartTier) {
+                document.getElementById('chart-tier').value = savedState.chartTier;
+                updateChartSessionDropdown();
+                if (savedState.chartSession) {
+                    document.getElementById('chart-session').value = savedState.chartSession;
+                    updateChartFilter();
+                }
+            }
+        }
+
+        if(activeTab === 'chart') document.getElementById('tab-btn-chart').click();
+        else if(activeTab === 'dash') document.getElementById('tab-btn-dash').click();
+
+        document.getElementById('sync-time').innerText = '最新同步：' + new Date().toLocaleTimeString();
+    }
+
+    function showLoading(msg) {
+        document.getElementById('loading-msg').innerText = msg || '處理中...';
+        document.getElementById('loading').style.display = 'flex';
+    }
+    function hideLoading() { document.getElementById('loading').style.display = 'none'; }
+
+    function switchTab(id, btn) {
+        activeTab = id;
+        document.querySelectorAll('.tbl-wrap').forEach(e => e.classList.add('hidden'));
+        document.getElementById('view-'+id).classList.remove('hidden');
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        if(id === 'dash') renderDashboard();
+    }
+
+    function updatePosStats(callback) {
+        const d = document.getElementById('pos-date').value;
+        if (!d) {
+            if(typeof callback === 'function') callback();
+            return;
+        }
+        document.getElementById('day-total').innerText = '...';
+        document.getElementById('night-total').innerText = '...';
+        document.getElementById('today-total').innerText = '...';
+        
+        google.script.run
+            .withSuccessHandler(function(res) {
+                document.getElementById('day-total').innerText   = '$' + res.dayTotal;
+                document.getElementById('night-total').innerText = '$' + res.nightTotal;
+                document.getElementById('today-total').innerText = '$' + res.todayTotal;
+                if(typeof callback === 'function') callback();
+            })
+            .withFailureHandler(function(err) {
+                console.error('POS Stats Error:', err);
+                if(typeof callback === 'function') callback();
+            })
+            .getPosData(d);
+    }
+
+    function updateDashTierDropdown() {
+        const cls = document.getElementById('dash-class').value;
+        const lt = document.getElementById('dash-tier');
+        lt.innerHTML = '<option value="">請選擇梯次</option>';
+        if (cls && settings.sessionMapByClass && settings.sessionMapByClass[cls]) {
+            Object.keys(settings.sessionMapByClass[cls]).forEach(t => lt.innerHTML += `<option value="${t}">${t}</option>`);
+        }
+        renderDashboard();
+    }
+
+    function renderDashboard() {
+        const cls = document.getElementById('dash-class').value;
+        const tier = document.getElementById('dash-tier').value;
+        const container = document.getElementById('dash-content');
+
+        if (!cls || !tier) {
+            container.innerHTML = '<div style="grid-column: 1/-1; text-align:center; color:#999; padding:40px; font-size:1.1em;">請從上方選單選擇「班級」與「梯次」進行統計</div>';
+            return;
+        }
+
+        const filtered = allData.filter(row => String(row[1]).trim() === cls && String(row[0]).trim() === tier);
+        let stats = { total: filtered.length, registered: 0, nb: 0, makeup: 0, other: 0, examOnly: 0, none: 0, next: 0, uncontacted: 0 };
+
+        filtered.forEach(row => {
+            const status = String(row[13] || '').trim();
+            const hasSessions = String(row[4] || '').trim() !== ''; 
+
+            if (status === '已報名' || hasSessions) { stats.registered++;
+            } else if (status === 'NB(未接)') { stats.nb++;
+            } else if (status === '補課中') { stats.makeup++;
+            } else if (status === '其他原因(看學管)') { stats.other++;
+            } else if (status === '不模考會檢定') { stats.examOnly++;
+            } else if (status === '不檢定不模考') { stats.none++;
+            } else if (status === '改下一梯') { stats.next++;
+            } else { stats.uncontacted++; }
+        });
+
+        container.innerHTML = `
+            <div class="dash-card" style="border-top: 4px solid #5D4037;" onclick="openDashDetail('total')"><div class="label"> 總人數</div><div class="num">${stats.total}</div></div>
+            <div class="dash-card" style="border-top: 4px solid #2E7D32;" onclick="openDashDetail('已報名')"><div class="label"> 已報名</div><div class="num" style="color:#2E7D32">${stats.registered}</div></div>
+            <div class="dash-card" style="border-top: 4px solid #F57F17;" onclick="openDashDetail('NB(未接)')"><div class="label"> NB(未接)</div><div class="num" style="color:#F57F17">${stats.nb}</div></div>
+            <div class="dash-card" style="border-top: 4px solid #1976D2;" onclick="openDashDetail('補課中')"><div class="label"> 補課中</div><div class="num" style="color:#1976D2">${stats.makeup}</div></div>
+            <div class="dash-card" style="border-top: 4px solid #8E24AA;" onclick="openDashDetail('其他原因(看學館)')"><div class="label"> 其他原因</div><div class="num" style="color:#8E24AA">${stats.other}</div></div>
+            <div class="dash-card" style="border-top: 4px solid #00838F;" onclick="openDashDetail('不模考會檢定')"><div class="label"> 不模考會檢定</div><div class="num" style="color:#00838F">${stats.examOnly}</div></div>
+            <div class="dash-card" style="border-top: 4px solid #C62828;" onclick="openDashDetail('不檢定不模考')"><div class="label"> 不檢定不模考</div><div class="num" style="color:#C62828">${stats.none}</div></div>
+            <div class="dash-card" style="border-top: 4px solid #00695C;" onclick="openDashDetail('改下一梯')"><div class="label">改下一梯</div><div class="num" style="color:#00695C">${stats.next}</div></div>
+            <div class="dash-card" style="border-top: 4px solid #9E9E9E;" onclick="openDashDetail('尚未聯絡')"><div class="label"> 尚未聯絡</div><div class="num" style="color:#9E9E9E">${stats.uncontacted}</div></div>
+        `;
+    }
+
+    function openDashDetail(statusLabel) {
+        const cls = document.getElementById('dash-class').value;
+        const tier = document.getElementById('dash-tier').value;
+        if (!cls || !tier) return;
+
+        const filtered = allData.filter(row => {
+            if (String(row[1]).trim() !== cls || String(row[0]).trim() !== tier) return false;
+            
+            const status = String(row[13] || '').trim(); 
+            const hasSessions = String(row[4] || '').trim() !== '';
+
+            if (statusLabel === 'total') return true;
+            if (statusLabel === '已報名') return status === '已報名' || hasSessions;
+            if (statusLabel === '尚未聯絡') return status === '' && !hasSessions;
+            return status === statusLabel;
+        });
+
+        const displayTitle = statusLabel === 'total' ? '總人數' : statusLabel;
+        document.getElementById('dash-detail-title').innerText = `${cls} / ${tier} - ${displayTitle} (${filtered.length}人)`;
+
+        const tbody = document.getElementById('dash-detail-body');
+        tbody.innerHTML = '';
+
+        if (filtered.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; padding:30px; color:#999;">此狀態目前無名單</td></tr>';
+        } else {
+            filtered.forEach(row => {
+                const shRow = allData.indexOf(row) + 2;
+                const sessStr = String(row[4] || '').trim();
+                const crmNote = String(row[14] || '').trim(); 
+
+                const tr = document.createElement('tr');
+                tr.style.cursor = 'pointer';
+                tr.style.borderBottom = '1px solid #eee';
+                tr.style.transition = 'background 0.2s';
+                tr.onmouseover = () => tr.style.background = '#FFF3E0';
+                tr.onmouseout = () => tr.style.background = 'transparent';
+                
+                tr.innerHTML = `
+                    <td style="padding:12px 10px;">${row[2]}</td>
+                    <td style="padding:12px 10px; font-weight:bold; color:#5D4037;">${row[3]}</td>
+                    <td style="padding:12px 10px; font-size:0.85em; color:#666;">${sessStr ? sessStr.replace(/\n/g, '<br>') : '<span style="color:#C62828; font-weight:bold;">未報名</span>'}</td>
+                    <td style="padding:12px 10px; font-size:0.85em; color:#0277BD;">${crmNote.replace(/\n/g, '<br>')}</td>
+                `;
+                
+                tr.onclick = () => {
+                    closeModal('dash-detail-modal');
+                    openModal(shRow, row, 'list');
+                };
+                
+                tbody.appendChild(tr);
+            });
+        }
+
+        document.getElementById('dash-detail-modal').style.display = 'flex';
+    }
+
+    function updateListTierDropdown() {
+        const cls = document.getElementById('list-class').value;
+        const lt  = document.getElementById('list-tier');
+        lt.innerHTML = '<option value="">2. 請選擇梯次</option>';
+        if (cls && settings.sessionMapByClass && settings.sessionMapByClass[cls]) {
+            Object.keys(settings.sessionMapByClass[cls]).forEach(t => lt.innerHTML += `<option value="${t}">${t}</option>`);
+        }
+        filterTable(); 
+    }
+
+    function filterTable() {
+        const cls  = document.getElementById('list-class').value;
+        const tier = document.getElementById('list-tier').value;
+        const q    = document.getElementById('search').value.toLowerCase();
+
+        if (!cls || !tier) {
+            document.getElementById('table-body').innerHTML = '<tr><td colspan="9" style="text-align:center;color:#999;padding:40px;font-size:1.1em;">請從上方選單依序選擇「班級」與「梯次」進行篩選</td></tr>';
+            return;
+        }
+
+        const filtered = allData.filter(row => {
+            const rTier = String(row[0]||'').trim();
+            const rCls  = String(row[1]||'').trim();
+            const matchDropdown = (rTier === tier && rCls === cls);
+            const matchSearch = q === '' || row.some(c => String(c).toLowerCase().includes(q));
+            return matchDropdown && matchSearch;
+        });
+        renderTable(filtered);
+    }
+
+    function renderTable(data) {
+        const tbody = document.getElementById('table-body');
+        tbody.innerHTML = '';
+        if (data.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;color:#6D4C41;background:#FFF3E0;padding:40px;font-weight:bold;font-size:1.1em;border-radius:10px;">所選班級梯次尚無學員名單</td></tr>';
+            return;
+        }
+
+        data.forEach(function(row) {
+            const shRow    = allData.indexOf(row) + 2;
+            const seqNum   = globalSeqMap[shRow] ? globalSeqMap[shRow] : '-'; // ⭐ 去對照表查他的流水號，沒有就顯示 '-'
+            const sessStr  = String(row[4] || '').trim();
+            const sessHTML = sessStr ? sessStr.replace(/\n/g, '<br>') : '<span class="tag-unreg">未報名</span>';
+            const sc = row[7]==='已收款'||row[7]==='已結帳' ? 'green' : row[7]==='已退費' ? 'red' : '#888';
+            
+            const crmStatus = String(row[13] || '').trim();
+            let crmTag = '';
+            if (!sessStr && crmStatus && crmStatus !== '已報名') {
+                crmTag = `<div style="font-size:0.75em; color:#0277BD; background:#E1F5FE; padding:3px 6px; border-radius:6px; display:inline-block; margin-top:6px; font-weight:normal;">${crmStatus}</div>`;
+            }
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td onclick="event.stopPropagation()"><input type="checkbox" value="${shRow}" onchange="updateBatchBar()" style="transform:scale(1.2);"></td>
+                <td data-label="流水號" style="text-align:center;font-weight:bold;color:#0277BD;font-size:1.1em;">${seqNum}</td> <td data-label="結帳狀態"><b style="color:${sc}">${row[7]||'待核對'}</b><div style="font-size:0.78em;color:#888;">${row[8]||''}</div></td>
+                <td data-label="學號">${row[2]}</td>
+                <td data-label="姓名"><b>${row[3]}</b><br>${crmTag}</td>
+                <td data-label="班級/梯次" style="font-size:0.83em;color:#8D6E63;font-weight:bold;">${row[1]} / ${row[0]}</td>
+                <td data-label="場次" style="font-size:0.83em;">${sessHTML}</td>
+                <td data-label="金額" style="font-size:0.85em;font-weight:bold;color:#5D4037;">$${row[5]||0}</td>
+                <td data-label="備註/出缺席" style="font-size:0.8em;color:#E65100;max-width:250px;">${String(row[9]||'').replace(/\n/g,'<br>')}</td>
+            `;
+            tr.onclick = () => openModal(shRow, row, 'list');
+            tbody.appendChild(tr);
+        });
+    }
+
+    function toggleAllChecks() {
+        const on = document.getElementById('check-all').checked;
+        document.querySelectorAll('#table-body input[type="checkbox"]').forEach(cb => cb.checked = on);
+        updateBatchBar();
+    }
+    function clearChecks() {
+        document.getElementById('check-all').checked = false;
+        document.querySelectorAll('#table-body input[type="checkbox"]').forEach(cb => cb.checked = false);
+        updateBatchBar();
+    }
+    function updateBatchBar() {
+        checkedRows = Array.from(document.querySelectorAll('#table-body input[type="checkbox"]:checked')).map(c => parseInt(c.value));
+        const bar = document.getElementById('batch-bar');
+        if (checkedRows.length > 0) {
+            bar.style.display = 'flex';
+            document.getElementById('batch-count').innerText = `已選 ${checkedRows.length} 位學員`;
+        } else bar.style.display = 'none';
+    }
+
+    function selectChartClass(cls) {
+        savedState.chartClass = cls; 
+        
+        document.querySelectorAll('.class-btn').forEach(btn => btn.classList.remove('active'));
+        const activeBtn = document.getElementById('btn-cls-' + cls);
+        if (activeBtn) activeBtn.classList.add('active');
+
+        const tierSel = document.getElementById('chart-tier');
+        tierSel.innerHTML = '<option value="">請選擇梯次</option>';
+        if(settings.sessionMapByClass && settings.sessionMapByClass[cls]) {
+            Object.keys(settings.sessionMapByClass[cls]).forEach(t => tierSel.innerHTML += `<option value="${t}">${t}</option>`);
+        }
+        
+        document.getElementById('chart-session').innerHTML = '<option value="">請先選擇梯次</option>';
+        document.getElementById('seating-area').innerHTML = '<div style="width:100%;text-align:center;color:#aaa;margin-top:40px;">請繼續選擇梯次與場次</div>';
+        document.getElementById('chart-stats').innerText = '';
+        document.getElementById('chart-search').value = '';
+    }
+
+    function updateChartSessionDropdown() {
+        const cls  = savedState.chartClass;
+        const tier = document.getElementById('chart-tier').value;
+        const sel  = document.getElementById('chart-session');
+        sel.innerHTML = '<option value="">請選擇場次</option>';
+        
+        if (cls && tier && settings.sessionMapByClass && settings.sessionMapByClass[cls] && settings.sessionMapByClass[cls][tier]) {
+            settings.sessionMapByClass[cls][tier].forEach(function(s) {
+                const a = settings.availability ? settings.availability[s] : null;
+                const label = a && a.limit > 0 ? `${s}` : s;
+                sel.innerHTML += `<option value="${s}">${label}</option>`;
+            });
+        }
+        document.getElementById('seating-area').innerHTML = '<div style="width:100%;text-align:center;color:#aaa;margin-top:40px;">請選擇場次</div>';
+        document.getElementById('chart-stats').innerText = '';
+        document.getElementById('chart-search').value = '';
+    }
+    function updateChartFilter() {
+        const sess = document.getElementById('chart-session').value;
+        const escapedSess = sess.replace(/'/g, "\\'");
+        const area = document.getElementById('seating-area');
+        const q = document.getElementById('chart-search').value.toLowerCase().trim();
+        const isListMode = document.getElementById('view-mode-toggle').checked;
+        
+        area.innerHTML = '';
+        if (!sess) { area.innerHTML = '<div style="width:100%;text-align:center;color:#aaa;margin-top:40px;">請選擇場次</div>'; return; }
+        
+        let matched = allSeats.filter(s => s.session === sess);
+        if (q) {
+            matched = matched.filter(s => String(s.name).toLowerCase().includes(q) || String(s.sid).toLowerCase().includes(q));
+        }
+        
+        let leaveCount = 0, absCount = 0, waitCount = 0; 
+        const regulars = [], waitlists = [];
+
+        matched.forEach(function(s) {
+            let badges = '';
+            let cardCls = 'seat';
+            let cardTagHtml = '';
+
+            // 正確判斷順序：缺席跟請假優先於候補
+            if (s.absStatus==='缺席')  { 
+                badges += '<span class="sess-badge sess-absent">缺席</span>'; 
+                cardCls += ' absent'; 
+                cardTagHtml = '<span class="seat-tag tag-absent">缺席</span>';
+                absCount++; 
+            }
+            else if (s.absStatus==='請假') { 
+                badges += '<span class="sess-badge sess-leave">請假</span>'; 
+                cardCls += ' leave'; 
+                cardTagHtml = '<span class="seat-tag tag-leave">請假</span>';
+                leaveCount++; 
+            }
+            
+            if (s.waitlist) { 
+                badges += '<span class="sess-badge sess-wait">候補</span>'; 
+                cardCls += ' waitlist';
+                cardTagHtml = '<span class="seat-tag tag-wait">候補</span>';
+                waitCount++;
+                waitlists.push({ ...s, badges, cardCls, cardTagHtml });
+            } else {
+                regulars.push({ ...s, badges, cardCls, cardTagHtml });
+            }
+        });
+        
+        let areaHtml = '';
+        let regIdx = 1, waitIdx = 1;
+
+        if (isListMode) {
+            const buildRow = (s, isWait) => {
+                const rowCls = isWait ? 'list-row list-row-wait' : 'list-row';
+                
+                let cs = '正常';
+                if (s.absStatus === '缺席') cs = '缺席';
+                else if (s.absStatus === '請假') cs = '請假';
+                else if (s.waitlist) cs = '候補';
+                
+                const selCls = getStClass(cs);
+                const selHtml = `
+                <select class="ef att-status-select att-inline ${selCls}" data-orig="${cs}" onchange="saveInlineStatus(this, ${s.rowIndex}, '${escapedSess}')" onclick="event.stopPropagation()">
+                    <option value="正常" ${cs==='正常'?'selected':''}>正常</option>
+                    <option value="候補" ${cs==='候補'?'selected':''}>候補</option>
+                    <option value="請假" ${cs==='請假'?'selected':''}>請假</option>
+                    <option value="缺席" ${cs==='缺席'?'selected':''}>缺席</option>
+                </select>`;
+                
+                return `
+                  <div class="${rowCls}" onclick="openModal(${s.rowIndex},null, 'chart')">
+                    <div class="list-info">
+                        <div class="list-info-name">
+                            ${s.name} <span style="font-size:0.85em;color:#999;font-weight:normal;margin-left:8px;">${s.sid}</span>
+                        </div>
+                        ${s.badges ? `<div class="list-info-hint">${s.badges}</div>` : ''}
+                    </div>
+                    <div>${selHtml}</div>
+                  </div>`;
+            };
+
+            if (regulars.length > 0 || waitlists.length === 0) {
+                areaHtml += '<div class="section-wrap" style="margin-bottom:25px;"><h4 class="premium-header header-reg"><span style="width:12px;height:12px;border-radius:50%;background:#4CAF50;box-shadow:0 2px 4px rgba(76,175,80,0.3);"></span>正取名單</h4>';
+                if (regulars.length === 0) areaHtml += '<div style="width:100%;text-align:center;color:#999;font-size:0.95em;padding:30px;">無符合的正取學員</div>';
+                else {
+                    areaHtml += '<div style="background:#fff;">';
+                    regulars.forEach(s => areaHtml += buildRow(s, false));
+                    areaHtml += '</div>';
+                }
+                areaHtml += '</div>';
+            }
+            if (waitlists.length > 0) {
+                areaHtml += '<div class="section-wrap"><h4 class="premium-header header-wait"><span style="width:12px;height:12px;border-radius:50%;background:#FF9800;box-shadow:0 2px 4px rgba(255,152,0,0.3);"></span>候補名單</h4>';
+                areaHtml += '<div style="background:#fff;">';
+                waitlists.forEach(s => areaHtml += buildRow(s, true));
+                areaHtml += '</div></div>';
+            }
+        } else {
+            // 方形卡片模式
+            if (regulars.length === 0 && waitlists.length === 0) {
+                areaHtml += '<div class="section-wrap"><div style="width:100%;text-align:center;color:#999;font-size:0.95em;padding:40px;">無符合的學員名單</div></div>';
+            } else {
+                if (regulars.length > 0) {
+                    areaHtml += '<div class="section-wrap" style="margin-bottom:25px;"><h4 class="premium-header header-reg"><span style="width:12px;height:12px;border-radius:50%;background:#4CAF50;box-shadow:0 2px 4px rgba(76,175,80,0.3);"></span>正取名單</h4><div class="chart-box">';
+                    regulars.forEach(s => {
+                        areaHtml += `
+                        <div class="${s.cardCls}" onclick="openModal(${s.rowIndex},null,'chart')">
+                            <div class="seat-name">${s.name}</div>
+                            <div class="seat-sid">${s.sid}</div>
+                            ${s.cardTagHtml}
+                        </div>`;
+                    });
+                    areaHtml += '</div></div>';
+                }
+                if (waitlists.length > 0) {
+                    areaHtml += '<div class="section-wrap"><h4 class="premium-header header-wait"><span style="width:12px;height:12px;border-radius:50%;background:#FF9800;box-shadow:0 2px 4px rgba(255,152,0,0.3);"></span>候補名單</h4><div class="chart-box" style="background:#FFFDF8;">';
+                    waitlists.forEach(s => {
+                        areaHtml += `
+                        <div class="${s.cardCls}" onclick="openModal(${s.rowIndex},null,'chart')">
+                            <div class="seat-name">${s.name}</div>
+                            <div class="seat-sid">${s.sid}</div>
+                            ${s.cardTagHtml}
+                        </div>`;
+                    });
+                    areaHtml += '</div></div>';
+                }
+            }
+        }
+
+        area.innerHTML = areaHtml;
+        const a = settings.availability ? settings.availability[sess] : null;
+        const limit = (a && a.limit > 0) ? a.limit : '--';
+        const effectiveCount = regulars.length - leaveCount;
+        let countStr = `總數過濾結果：共 ${regulars.length + waitlists.length} 人`;
+        if(!q) countStr = `正取:${effectiveCount}/${limit} 請假:${leaveCount} 缺席:${absCount} 候補:${waitCount}`;
+        document.getElementById('chart-stats').innerText = countStr;
+        
+        if (!matched.length && !q) area.innerHTML = '<div style="width:100%;text-align:center;color:#C62828;background:#FFEBEE;border:1px solid #EF9A9A;padding:20px;border-radius:10px;">本場次尚無已繳費學員。</div>';
+    }
+
+    function openModal(idx, row, source) {
+        if (!row) row = allData.find(r => allData.indexOf(r) + 2 === idx);
+        if (!row) return;
+        
+        const note = String(row[9]||'');
+        currentRow = { rowIdx: idx, data: row, note: note };
+        
+        clearCanvas(); 
+        const collectBtn = document.getElementById('btn-show-collect');
+        if (source === 'chart') { collectBtn.style.display = 'none'; } 
+        else {
+            if(row[7] !== '已收款' && row[7] !== '已結帳' && row[7] !== '已退費') collectBtn.style.display = 'flex';
+            else collectBtn.style.display = 'none';
+        }
+
+        document.getElementById('modal-title').innerText = `學員：${row[3]}（${row[2]||'無學號'}）`;
+        document.getElementById('modal').style.display = 'flex';
+        backToMenu();
+
+        document.getElementById('crm-status').value = String(row[13] || '').trim();
+        document.getElementById('crm-note').value = String(row[14] || '');
+
+        const eClass = document.getElementById('e-class');
+        eClass.innerHTML = '<option value="">請選擇</option>';
+        if (settings.classGroups) settings.classGroups.forEach(c => eClass.innerHTML += `<option value="${c}">${c}</option>`);
+        eClass.value = String(row[1]||'').trim();
+        populateEditTiers(String(row[0]||'').trim(), String(row[4]||'').split(/[\n,]/).map(x=>x.trim()).filter(Boolean));
+
+        document.getElementById('e-sid').value  = row[2];
+        document.getElementById('e-name').value = row[3];
+        document.getElementById('quick-note').value = note;
+
+        const acts = String(row[4]||'').split(/[\n,]/).map(s=>s.trim()).filter(Boolean);
+        const ac = document.getElementById('att-sess-cont');
+        ac.innerHTML = '';
+        acts.forEach(function(s) {
+            let currentStatus = '正常';
+            if (note.includes('[候補: ' + s + ']')) currentStatus = '候補';
+            else if (note.includes('[缺席] ' + s)) currentStatus = '缺席';
+            else if (note.includes('[請假] ' + s)) currentStatus = '請假';
+
+            ac.innerHTML += `
+                <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:#fff;border-radius:8px;border:1px solid #eee;">
+                    <span style="font-size:0.95em;font-weight:500;">${s}</span>
+                    <select class="ef att-status-select" data-sess="${s}" data-orig="${currentStatus}" style="width:110px; padding:6px; margin:0; border-color:#ccc; border-radius:6px;">
+                        <option value="正常" ${currentStatus==='正常'?'selected':''}>正常</option>
+                        <option value="候補" ${currentStatus==='候補'?'selected':''}>候補</option>
+                        <option value="請假" ${currentStatus==='請假'?'selected':''}>請假</option>
+                        <option value="缺席" ${currentStatus==='缺席'?'selected':''}>缺席</option>
+                    </select>
+                </div>`;
+        });
+    }
+
+    function populateEditTiers(prefillTier, prefillSessions) {
+        const cls = document.getElementById('e-class').value;
+        const eTier = document.getElementById('e-tier');
+        eTier.innerHTML = '<option value="">請選擇</option>';
+        if (cls && settings.sessionMapByClass && settings.sessionMapByClass[cls]) {
+            Object.keys(settings.sessionMapByClass[cls]).forEach(t => eTier.innerHTML += `<option value="${t}">${t}</option>`);
+        }
+        if (prefillTier) eTier.value = prefillTier;
+        renderEditSessions(prefillSessions || []);
+    }
+
+    function renderEditSessions(checked) {
+        const cls = document.getElementById('e-class').value;
+        const tier = document.getElementById('e-tier').value;
+        const cont = document.getElementById('e-sess-cont');
+        cont.innerHTML = '';
+        const note = (currentRow && currentRow.note) ? currentRow.note : "";
+
+        if (cls && tier && settings.sessionMapByClass && settings.sessionMapByClass[cls] && settings.sessionMapByClass[cls][tier]) {
+            settings.sessionMapByClass[cls][tier].forEach(function(s) {
+                const chk = (checked||[]).includes(s) ? 'checked' : '';
+                let badge = '';
+                if (note.includes('[候補: ' + s + ']')) badge = '<span class="sess-badge sess-wait" style="margin-left:8px;">候補</span>';
+                else if (note.includes('[缺席] ' + s)) badge = '<span class="sess-badge sess-absent" style="margin-left:8px;">缺席</span>';
+                else if (note.includes('[請假] ' + s)) badge = '<span class="sess-badge sess-leave" style="margin-left:8px;">請假</span>';
+
+                cont.innerHTML += `<label style="display:flex;align-items:center;padding:6px 8px;border-bottom:1px solid #f0f0f0;cursor:pointer;"><input type="checkbox" name="e_sess" value="${s}" ${chk} style="margin-right:8px;width:18px;height:18px;"> <span style="font-size:0.9em;">${s}</span>${badge}</label>`;
+            });
+        } else {
+            cont.innerHTML = '<div style="color:#bbb;padding:10px;font-size:0.88em;">請先選班級與梯次</div>';
+        }
+    }
+
+    function saveEdit() {
+        const sessions = Array.from(document.querySelectorAll('input[name="e_sess"]:checked')).map(c=>c.value).join('\n');
+        runAction({action:'edit', rowIndex:currentRow.rowIdx, data:{tier:document.getElementById('e-tier').value, classGroup:document.getElementById('e-class').value, sid:document.getElementById('e-sid').value, name:document.getElementById('e-name').value, sessions:sessions}});
+    }
+
+    function saveCRM() {
+        const status = document.getElementById('crm-status').value;
+        const note = document.getElementById('crm-note').value;
+        runAction({action: 'updateCRM', rowIndex: currentRow.rowIdx, status: status, crmNote: note});
+    }
+
+    function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+    function showSub(id) {
+        document.getElementById('action-menu').classList.add('hidden');
+        ['collect','edit','attendance','refund'].forEach(s => document.getElementById('sub-'+s).classList.add('hidden'));
+        document.getElementById('sub-'+id).classList.remove('hidden');
+        if (id === 'refund') calcRefund();
+    }
+
+    function backToMenu() {
+        ['collect','edit','attendance','refund'].forEach(s => document.getElementById('sub-'+s).classList.add('hidden'));
+        document.getElementById('action-menu').classList.remove('hidden');
+    }
+
+    function submitCollect() {
+        const s = document.getElementById('co-p-staff').value;
+        const h = document.getElementById('co-p-shift').value;
+        if (!s || !h) { alert('請完整選擇「經手人員」與「班別」'); return; }
+        runAction({action:'collectPayment', rowIndex:currentRow.rowIdx, staff:s, shift:h});
+    }
+
+    function submitAttendance() {
+        const selects = document.querySelectorAll('.att-status-select');
+        let changes = [];
+        let needsWarning = false;
+        let warningMsg = "";
+
+        selects.forEach(sel => {
+            const sess = sel.dataset.sess;
+            const orig = sel.dataset.orig;
+            const current = sel.value;
+
+            if (orig !== current) {
+                changes.push({ session: sess, newStatus: current, oldStatus: orig });
+                if (current === '正常' && (orig === '候補' || orig === '請假')) {
+                    const avail = settings.availability ? settings.availability[sess] : null;
+                    if (avail && avail.limit > 0 && avail.count >= avail.limit) {
+                        needsWarning = true;
+                        warningMsg += `\n⚠ ${sess}（目前 ${avail.count}/${avail.limit} 人，已額滿）`;
+                    }
+                }
+            }
+        });
+
+        if (changes.length === 0) {
+            alert('狀態沒有做任何變更喔！');
+            return;
+        }
+
+        if (needsWarning) {
+            alert(`❌ 以下場次已達人數上限，無法轉為正取，請先確認名額：${warningMsg}\n\n操作已取消，請先將某位正取學員改為「請假」或「候補」，空出名額後再操作。`);
+            return;
+        }
+
+        runAction({ action: 'updateAttendanceAdvanced', rowIndex: currentRow.rowIdx, changes: changes });
+    }
+
+    function saveQuickNote() {
+        const newNote = document.getElementById('quick-note').value;
+        runAction({action: 'updateNote', rowIndex: currentRow.rowIdx, note: newNote});
+    }
+
+    function calcRefund() {
+        document.getElementById('refund-body').classList.remove('hidden');
+        const note = currentRow.note || "";
+        const sessions = String(currentRow.data[4]||'').split(/[\n,]/).map(s=>s.trim()).filter(Boolean);
+        const status = currentRow.data[7]; 
+        
+        let absCount = 0;
+        let breakdownHtml = "";
+        
+        sessions.forEach(sess => {
+            if (note.includes('[缺席] ' + sess)) {
+                absCount++;
+                breakdownHtml += `<div style="color:#C62828; margin-bottom:6px;">[缺席] ${sess} <b style="float:right;">扣除 $200</b></div>`;
+            } else if (note.includes('[請假] ' + sess)) {
+                breakdownHtml += `<div style="color:#E65100; margin-bottom:6px;">[請假] ${sess} <b style="float:right;">不扣款</b></div>`;
+            }
+        });
+        
+        if (!breakdownHtml) {
+            breakdownHtml = `<div style="color:#888; text-align:center;">無缺席或請假紀錄</div>`;
+        }
+        
+        document.getElementById('refund-breakdown').innerHTML = breakdownHtml;
+        
+        refundCtx.deduction = absCount * 200;
+        refundCtx.finalAmt  = Math.max(0, 1000 - refundCtx.deduction);
+        
+        document.getElementById('refund-ded').innerText = refundCtx.deduction;
+        document.getElementById('refund-amt').innerText = '$' + refundCtx.finalAmt;
+
+        if (status === '已退費') {
+            document.getElementById('refund-signature-area').classList.add('hidden');
+            document.getElementById('refund-locked-msg').classList.remove('hidden');
+        } else {
+            document.getElementById('refund-signature-area').classList.remove('hidden');
+            document.getElementById('refund-locked-msg').classList.add('hidden');
+        }
+    }
+
+    function processRefund() {
+        const staff = document.getElementById('refund-staff').value;
+        if (!staff) { alert('請選擇結算經手人員'); return; }
+
+        const cvs   = document.getElementById('sig-canvas');
+        const blank = document.createElement('canvas'); blank.width=cvs.width; blank.height=cvs.height;
+        if (cvs.toDataURL()===blank.toDataURL()) { alert('請學員簽名以完成結業扣款'); return; }
+        
+        showLoading('連線中... 正在儲存簽名圖片。');
+        google.script.run
+            .withSuccessHandler(function(res) {
+                hideLoading();
+                if (res.status==='success') {
+                    alert('' + res.message); 
+                    closeModal('modal');
+                    refreshAll(); 
+                }
+                else alert('發生錯誤: '+res.message);
+            })
+            .withFailureHandler(function(err) { hideLoading(); alert('伺服器連線失敗: '+err.message); })
+            .updateStudentData({action:'processRefund', rowIndex:currentRow.rowIdx, name:currentRow.data[3], refundAmount:refundCtx.finalAmt, signature:cvs.toDataURL('image/png'), staff: staff});
+    }
+
+    function runAction(payload) {
+        showLoading('處理中，請稍候...');
+        google.script.run
+            .withSuccessHandler(function(res) {
+                if (res.status==='success') {
+                    alert('' + res.message); 
+                    closeModal('modal');
+                    refreshAll(); 
+                }
+                else { hideLoading(); alert('發生錯誤: '+res.message); }
+            })
+            .withFailureHandler(function(err) { hideLoading(); alert('伺服器連線失敗: '+err.message); })
+            .updateStudentData(payload);
+    }
+
+    function openBatchCollect() {
+        if (!checkedRows.length) return;
+        document.getElementById('batch-modal-info').innerText = `即將為選取的 ${checkedRows.length} 位學員完成「待核對 ➜ 已收款」的操作。每個將確認收取 $1,100`;
+        document.getElementById('batch-modal').style.display = 'flex';
+    }
+
+    function submitBatchCollect() {
+        const staff = document.getElementById('batch-staff').value;
+        const shift = document.getElementById('batch-shift').value;
+        if (!staff || !shift) { alert('請完整選擇「經手人員」與「班別」'); return; }
+        showLoading('批次收款處理中...');
+        google.script.run
+            .withSuccessHandler(function(res) {
+                if (res.status==='success') { alert('' + res.message); closeModal('batch-modal'); clearChecks(); refreshAll(); }
+                else { hideLoading(); alert('錯誤: '+res.message); }
+            })
+            .withFailureHandler(function(err) { hideLoading(); alert('連線錯誤: '+err.message); })
+            .batchCollectPayment({ rowIndices: checkedRows, staff: staff, shift: shift });
+    }
+
+    let sigCtx, sigDrawing = false;
+    function initCanvas() {
+        const c = document.getElementById('sig-canvas');
+        if (!c) return;
+        sigCtx = c.getContext('2d');
+        sigCtx.lineWidth=3; sigCtx.lineCap='round'; sigCtx.strokeStyle='#000000';
+        c.addEventListener('pointerdown', e => { sigDrawing=true; sigCtx.beginPath(); sigCtx.moveTo(...pos(c,e)); e.preventDefault(); });
+        c.addEventListener('pointermove', e => { if(sigDrawing){ sigCtx.lineTo(...pos(c,e)); sigCtx.stroke(); } e.preventDefault(); });
+        ['pointerup','pointerout'].forEach(ev => c.addEventListener(ev, () => sigDrawing=false));
+        
+        c.addEventListener('touchstart', e => { sigDrawing=true; const touch = e.touches[0]; sigCtx.beginPath(); sigCtx.moveTo(...pos(c, touch)); e.preventDefault(); }, {passive: false});
+        c.addEventListener('touchmove', e => { if(sigDrawing){ const touch = e.touches[0]; sigCtx.lineTo(...pos(c, touch)); sigCtx.stroke(); } e.preventDefault(); }, {passive: false});
+        ['touchend','touchcancel'].forEach(ev => c.addEventListener(ev, () => sigDrawing=false));
+    }
+    function pos(c, e) { const r=c.getBoundingClientRect(); return [(e.clientX-r.left)*(c.width/r.width),(e.clientY-r.top)*(c.height/r.height)]; }
+    function clearCanvas() { const c = document.getElementById('sig-canvas'); if(c) c.getContext('2d').clearRect(0,0,c.width,c.height); }
+
+    /* =========================================
+       FULLSCREEN SIGNATURE LOGIC
+    ========================================= */
+    let fsCanvas = null, fsCtx = null, fsDrawing = false;
+    function openFullscreenSignature() {
+        document.getElementById('fs-sig-modal').style.display = 'flex';
+        setTimeout(() => {
+            const oldFs = document.getElementById('fs-sig-canvas');
+            const newFs = oldFs.cloneNode(true);
+            oldFs.parentNode.replaceChild(newFs, oldFs);
+            
+            fsCanvas = document.getElementById('fs-sig-canvas');
+            fsCanvas.width = fsCanvas.parentElement.clientWidth;
+            fsCanvas.height = fsCanvas.parentElement.clientHeight;
+            fsCtx = fsCanvas.getContext('2d');
+            fsCtx.lineWidth = 4; fsCtx.lineCap = 'round'; fsCtx.strokeStyle = '#000000';
+            
+            const curSmall = document.getElementById('sig-canvas');
+            if(curSmall) {
+                fsCtx.drawImage(curSmall, 0, 0, fsCanvas.width, fsCanvas.height);
+            }
+
+            fsCanvas.addEventListener('pointerdown', e => { fsDrawing=true; fsCtx.beginPath(); fsCtx.moveTo(...pos(fsCanvas,e)); e.preventDefault(); });
+            fsCanvas.addEventListener('pointermove', e => { if(fsDrawing){ fsCtx.lineTo(...pos(fsCanvas,e)); fsCtx.stroke(); } e.preventDefault(); });
+            ['pointerup','pointerout'].forEach(ev => fsCanvas.addEventListener(ev, () => fsDrawing=false));
+            
+            fsCanvas.addEventListener('touchstart', e => { fsDrawing=true; const touch = e.touches[0]; fsCtx.beginPath(); fsCtx.moveTo(...pos(fsCanvas, touch)); e.preventDefault(); }, {passive: false});
+            fsCanvas.addEventListener('touchmove', e => { if(fsDrawing){ const touch = e.touches[0]; fsCtx.lineTo(...pos(fsCanvas, touch)); fsCtx.stroke(); } e.preventDefault(); }, {passive: false});
+            ['touchend','touchcancel'].forEach(ev => fsCanvas.addEventListener(ev, () => fsDrawing=false));
+        }, 100);
+    }
+    function clearFSCanvas() { if(fsCtx) fsCtx.clearRect(0,0,fsCanvas.width,fsCanvas.height); }
+    function saveFullscreenSignature() {
+        const curSmall = document.getElementById('sig-canvas');
+        if(curSmall && fsCanvas) {
+            const sCtx = curSmall.getContext('2d');
+            sCtx.clearRect(0,0,curSmall.width,curSmall.height);
+            sCtx.drawImage(fsCanvas, 0, 0, curSmall.width, curSmall.height);
+        }
+        document.getElementById('fs-sig-modal').style.display = 'none';
+    }
+
+    function openCheckout() {
+        document.getElementById('checkout-modal').style.display = 'flex';
+        const d = document.getElementById('pos-date').value; 
+        ['co-list-day','co-list-night'].forEach(id => document.getElementById(id).innerHTML='統計中...');
+        
+        const btn = document.getElementById('btn-checkout-submit');
+        btn.innerText = '讀取中...';
+        btn.disabled = true;
+        
+        google.script.run.withSuccessHandler(function(res) {
+            const renderSubList = (records) => {
+                if (!records || records.length === 0) return '尚未有紀錄。';
+                let h = '';
+                records.forEach(r => {
+                   const stColor = r.status === '已收款' ? '#E65100' : '#2E7D32';
+                   h += `<div class="co-staff-r"><span>${r.sid} ${r.name} <span style="font-size:0.8em;color:${stColor};">(${r.status})</span></span><strong>$${r.amount}</strong></div>`;
+                });
+                return h;
+            };
+
+            const mBadge = res.pending.morning ? '<span style="font-size:0.75em;background:#FFE0B2;color:#E65100;padding:2px 6px;border-radius:4px;margin-left:8px;">待結帳</span>' : (res.stats.morning.records.length > 0 ? '<span style="font-size:0.75em;background:#C8E6C9;color:#2E7D32;padding:2px 6px;border-radius:4px;margin-left:8px;">已結帳</span>' : '');
+            const eBadge = res.pending.evening ? '<span style="font-size:0.75em;background:#FFE0B2;color:#E65100;padding:2px 6px;border-radius:4px;margin-left:8px;">待結帳</span>' : (res.stats.evening.records.length > 0 ? '<span style="font-size:0.75em;background:#C8E6C9;color:#2E7D32;padding:2px 6px;border-radius:4px;margin-left:8px;">已結帳</span>' : '');
+
+            document.getElementById('co-sub-day').innerHTML = '$' + res.stats.morning.subTotal + mBadge;
+            document.getElementById('co-list-day').innerHTML = renderSubList(res.stats.morning.records);
+            
+            document.getElementById('co-sub-night').innerHTML = '$' + res.stats.evening.subTotal + eBadge;
+            document.getElementById('co-list-night').innerHTML = renderSubList(res.stats.evening.records);
+            
+            document.getElementById('co-total').innerText   = '$' + res.total;
+
+            const shiftSel = document.getElementById('co-shift');
+            shiftSel.innerHTML = '<option value="">請選擇結帳班別</option>';
+            settings.shifts.forEach(x => {
+                const isMorning = x.includes('早') || x.toUpperCase() === 'D' || x.toUpperCase().includes('(D)');
+                let disabled = false;
+                
+                if (isMorning && !res.pending.morning) disabled = true;
+                if (!isMorning && !res.pending.evening) disabled = true;
+
+                if (disabled) {
+                     shiftSel.innerHTML += `<option value="${x}" disabled>${x} (無待結帳款)</option>`;
+                } else {
+                     shiftSel.innerHTML += `<option value="${x}">${x}</option>`;
+                }
+            });
+
+            if (!res.pending.morning && !res.pending.evening) {
+                btn.disabled = true;
+                btn.innerText = '今日帳款已全數結清';
+                btn.style.background = '#ccc';
+                btn.style.boxShadow = 'none';
+            } else {
+                btn.disabled = false;
+                btn.innerText = '結帳';
+                btn.style.background = 'linear-gradient(135deg,#8D6E63,#6D4C41)';
+            }
+            
+        }).getCheckoutData(d);
+    }
+
+    function submitLock() {
+        const s = document.getElementById('co-staff').value;
+        const shift = document.getElementById('co-shift').value;
+        const d = document.getElementById('pos-date').value; 
+        if (!s || !shift) { alert('請完整選擇結帳人員與班別'); return; }
+        if (!confirm(`確定要執行 (${d}) 的結帳嗎？`)) return;
+
+        showLoading(`結帳處理中...`);
+        google.script.run
+            .withSuccessHandler(function(res) { alert('' + res.message); closeModal('checkout-modal'); refreshAll(); })
+            .withFailureHandler(function(err) { hideLoading(); alert('結帳失敗: '+err.message); })
+            .lockShift(s, shift, d);
+    }
+
+    function saveInlineStatus(sel, rowIndex, sess) {
+        const newStatus = sel.value;
+        const origStatus = sel.dataset.orig;
+        if (newStatus === origStatus) return;
+
+        const wasOccupied = origStatus !== '請假' && origStatus !== '候補';
+        const isOccupied = newStatus !== '請假' && newStatus !== '候補';
+
+        // ⭐ 硬擋：非佔用(候補/請假) → 佔用(正常/缺席)，先檢查名額
+        if (!wasOccupied && isOccupied) {
+            const avail = settings.availability ? settings.availability[sess] : null;
+            if (avail && avail.limit > 0 && avail.count >= avail.limit) {
+                alert(`❌ 「${sess}」名額已滿（${avail.count}/${avail.limit} 人）。\n\n請先將某位正取學員改為「請假」或「候補」，空出名額後再操作。`);
+                sel.value = origStatus; // 還原下拉選單
+                return;
+            }
+        }
+
+        sel.disabled = true;
+        showLoading('更新狀態中...');
+
+        let changes = [{ session: sess, newStatus: newStatus, oldStatus: origStatus }];
+        google.script.run
+            .withSuccessHandler(function(res) {
+                if (res.status === 'success') {
+                    sel.dataset.orig = newStatus;
+                    sel.className = 'ef att-status-select att-inline ' + getStClass(newStatus);
+                    sel.disabled = false;
+
+                    // ⭐ 同步更新瀏覽器記憶體
+                    const avail = settings.availability ? settings.availability[sess] : null;
+                    if (avail) {
+                        if (!wasOccupied && isOccupied) avail.count++;
+                        else if (wasOccupied && !isOccupied) avail.count = Math.max(0, avail.count - 1);
+                        avail.isFull = (avail.limit > 0 && avail.count >= avail.limit);
+                    }
+                    
+                    // ⭐ 同步更新 allSeats，並即時重繪座位表畫面
+                    const seat = allSeats.find(s => s.rowIndex === rowIndex && s.session === sess);
+                    if (seat) {
+                        seat.absStatus = (newStatus === '請假' || newStatus === '缺席') ? newStatus : '';
+                        seat.waitlist = (newStatus === '候補');
+                    }
+                    
+                    hideLoading();
+                    updateChartFilter(); // 立刻更新卡片邊框顏色、標籤與右上角人數統計
+                } else {
+                    sel.value = origStatus; 
+                    sel.disabled = false;
+                    hideLoading();
+                    alert('更新失敗: ' + res.message);
+                }
+            })
+            .withFailureHandler(function(err) {
+                sel.value = origStatus; 
+                sel.disabled = false;
+                hideLoading();
+                alert('連線伺服器失敗: ' + err.message);
+            })
+            .updateStudentData({ action: 'updateAttendanceAdvanced', rowIndex: rowIndex, changes: changes });
+    }
+    
+    function getStClass(st) {
+        if(st==='缺席') return 's-absent';
+        if(st==='請假') return 's-leave';
+        if(st==='候補') return 's-waitlist';
+        return 's-normal';
+    }
+
+</script>
+</body>
+</html>
